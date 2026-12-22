@@ -22,6 +22,14 @@ inline json render_settings(ReaProject* proj) {
 }
 inline json render_job={{"state","idle"}};
 inline json pending_render;
+// Last ended job of each project, so one session never reads another project's result.
+inline std::map<std::string,json> ended_renders;
+inline json render_job_for(const json& p) {
+    const auto id=p.at("project_id").get<std::string>();
+    if(render_job.value("project_id","")==id)return render_job;
+    auto it=ended_renders.find(id);
+    return it==ended_renders.end()?json{{"state","idle"}}:it->second;
+}
 struct RenderProgress {
     unsigned long long started=0,expected_bytes=0;
     std::set<HWND> dialogs_before;
@@ -61,7 +69,7 @@ inline json render_status() {
 }
 inline json cancel_render(const json& p) {
     auto* proj=project(p);
-    if(render_job.value("job_id","")!=text(p,"job_id",256))
+    if(render_job.value("project_id","")!=p.at("project_id") || render_job.value("job_id","")!=text(p,"job_id",256))
         throw Error("JOB_NOT_FOUND","This is not the current render job; read the status again");
     const auto state=render_job.at("state").get<std::string>();
     if(state=="queued"){
@@ -128,7 +136,7 @@ inline void run_pending_render() {
         if(target.parent_path()!=root || std::filesystem::exists(target))throw Error("UNSAFE_RENDER_TARGET","Render target is outside the reserved directory or already exists");
         render_progress={GetTickCount64(),has_extension(target,".wav")?expected_render_bytes(proj):0,cancellable_dialogs(),false};
         render_job["state"]="running";render_job["target"]=target.u8string();
-        {RenderPump pump;Main_OnCommandEx(41824,0,proj);}
+        {VisibleProject visible(proj);RenderPump pump;Main_OnCommandEx(41824,0,proj);}
         render_job["elapsed_seconds"]=static_cast<double>(GetTickCount64()-render_progress.started)/1000;
         if(render_progress.cancel_requested){
             std::error_code ec;auto bytes=std::filesystem::file_size(target,ec);
@@ -149,23 +157,27 @@ inline void add_render_operations() {
     operations["render.set_settings"]={"write",true,[](const json& p){auto* proj=project(p);
         int rate=integer(p,"sample_rate",8000,384000),channels=integer(p,"channels",1,64);
         GetSetProjectInfo(proj,"RENDER_SRATE",rate,true);GetSetProjectInfo(proj,"RENDER_CHANNELS",channels,true);return render_settings(proj);}};
-    operations["render.status"]={"read",false,[](const json& p){project(p);return render_status();}};
+    operations["render.status"]={"read",false,[](const json& p){project(p);
+        const bool busy=render_active || !pending_render.is_null(),mine=render_job.value("project_id","")==p.at("project_id");
+        auto result=mine?render_status():render_job_for(p);
+        result["other_project_rendering"]=busy && !mine;return result;}};
     operations["render.cancel"]={"write",false,cancel_render};
     operations["render.start"]={"render",false,[](const json& p){auto* proj=project(p);
         if(!pending_render.is_null())throw Error("RENDER_BUSY","A render is already queued");
         validate_render(proj);
-        char path[32768]{};EnumProjects(-1,path,sizeof(path));
-        if(!path[0])throw Error("UNSAVED_PROJECT","Save the project once before rendering");
+        const auto path=project_path(proj);
+        if(path.empty())throw Error("UNSAVED_PROJECT","Save the project once before rendering");
         std::filesystem::path parent;
         if(p.contains("output_directory") && !p.at("output_directory").is_null()) parent=std::filesystem::u8path(text(p,"output_directory",32700));
         else {auto configured=project_string(proj,"RENDER_FILE");parent=configured.empty()?std::filesystem::path("renders"):std::filesystem::u8path(configured);
-            if(parent.is_relative())parent=std::filesystem::u8path(path).parent_path()/parent;}
+            if(parent.is_relative())parent=path.parent_path()/parent;}
         require_local(parent,"Render output must be an absolute local filesystem directory");
         std::filesystem::create_directories(parent);parent=std::filesystem::canonical(parent);
         require_local(parent,"Resolved render output must remain on a local filesystem");
         auto name="reaper-mcp-"+std::to_string(GetCurrentProcessId())+"-"+std::to_string(GetTickCount64());auto root=parent/name;
         if(!std::filesystem::create_directory(root))throw Error("OUTPUT_EXISTS","Output reservation failed; inspect before retrying");
-        render_job={{"state","queued"},{"job_id",name},{"output_directory",root.u8string()}};pending_render=p;return render_job;
+        if(render_job.contains("project_id"))ended_renders[render_job.at("project_id").get<std::string>()]=render_job;
+        render_job={{"state","queued"},{"project_id",p.at("project_id")},{"job_id",name},{"output_directory",root.u8string()}};pending_render=p;return render_job;
     }};
 }
 }

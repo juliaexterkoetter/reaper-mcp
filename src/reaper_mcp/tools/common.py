@@ -22,7 +22,9 @@ class Params(BaseModel):
 
 
 class ProjectParams(Params):
-    project_id: str = Field(min_length=1, max_length=128, description="From reaper_get_project")
+    project_id: str = Field(
+        min_length=1, max_length=128, description="From reaper_get_project or reaper_list_projects"
+    )
 
 
 class ConfirmParams(ProjectParams):

@@ -31,6 +31,13 @@ point and confirm both in REAPER. Repeat the creation and confirm that the point
 remains. Create an envelope for one FX parameter. Check that the track selection
 did not change and that one Undo reverts each step.
 
+Multiple-project acceptance: open two saved copies in two tabs and connect two client
+sessions, one per tab. Edit from both while only one is visible, and confirm that each
+edit and its Undo stay in the right project. Create a track in the hidden tab. Render
+the hidden tab and confirm that the original tab returns. Repeat while the visible tab
+plays and confirm ACTIVE_PROJECT_BUSY. Open another file in one of the tabs and confirm
+PROJECT_CHANGED.
+
 Save As acceptance: save a copy under a new name in an existing folder, confirm
 the REAPER title bar shows the new file and the original is unchanged. Repeat
 with the same destination from another project and confirm it is refused without

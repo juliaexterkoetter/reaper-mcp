@@ -42,6 +42,9 @@ def create_server(
     server = MCPServer(
         "REAPER MCP",
         instructions="Control the local REAPER project. Inspect before editing. Use GUIDs. "
+        "Several projects may be open: choose the project_id once and keep it, because another "
+        "session may be using the other tabs. PROJECT_CHANGED means that tab was closed or shows "
+        "another file; ask the user before choosing a different project. "
         "Request user approval before destructive operations. Never retry timed-out mutations.",
     )
 

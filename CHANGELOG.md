@@ -19,6 +19,10 @@
 - Add `reaper_create_track_envelope` (volume/pan, normal and pre-FX) and
   `reaper_create_fx_envelope`. Envelope reads now include `active` and `visible`.
   Fixture-tested; real-host acceptance is outstanding.
+- Accept any open project tab by its `project_id`, so separate sessions can work in
+  different tabs. IDs now expire when a tab shows another file, and render and
+  loudness results are kept per project. Fixture-tested; real-host acceptance is
+  outstanding.
 - Document limited local real-host validation without changing alpha status or
   claiming general plugin, audio-quality or clean-machine installer acceptance.
 

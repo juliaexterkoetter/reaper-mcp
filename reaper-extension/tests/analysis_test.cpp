@@ -79,7 +79,7 @@ int main(){
         const auto longer=wav("sliced.wav",{},60,[](double t,long long){return tone(t,-23);});
         require(start(longer.u8string()).at("percent")==0.0,"analysis was not deferred");
         step_analysis(std::chrono::milliseconds(0));
-        const auto running=analysis_status();
+        const auto running=analysis_status(json{{"project_id",id}});
         require(running.at("state")=="running" && running.at("percent").get<double>()<1,"slice was unbounded");
         require(code(longer.u8string())=="ANALYSIS_BUSY","concurrent analysis accepted");
         std::ofstream(longer,std::ios::app|std::ios::binary)<<"changed";
@@ -87,10 +87,13 @@ int main(){
 
         // Invalid inputs fail before work starts.
         require(code(nullptr)=="NO_RENDER_OUTPUT","missing render accepted");
-        render_job={{"state","cancelled"},{"target",longer.u8string()}};
+        render_job={{"state","output-produced"},{"project_id","another"},{"target",longer.u8string()}};
+        require(code(nullptr)=="NO_RENDER_OUTPUT","another project's render analyzed");
+        render_job={{"state","cancelled"},{"project_id",id},{"target",longer.u8string()}};
         require(code(nullptr)=="NO_RENDER_OUTPUT","cancelled render accepted");
-        render_job={{"state","output-produced"},{"target",(base/"mono.wav").u8string()}};
+        render_job={{"state","output-produced"},{"project_id",id},{"target",(base/"mono.wav").u8string()}};
         require(code(nullptr)=="accepted" && finish().at("channels")==1,"last render not analyzed");
+        require(analysis_status(json{{"project_id","another"}})==json{{"state","idle"}},"another project sees this analysis");
         require(code("relative.wav")=="INVALID_PATH" && code("//server/share/a.wav")=="INVALID_PATH","nonlocal path accepted");
         require(code((base/"none.wav").u8string())=="FILE_NOT_FOUND","missing file accepted");
         std::ofstream(base/"song.mp3")<<"x";require(code((base/"song.mp3").u8string())=="UNSUPPORTED_AUDIO","MP3 accepted");

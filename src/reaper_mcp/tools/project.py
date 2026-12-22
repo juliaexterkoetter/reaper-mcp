@@ -3,6 +3,15 @@ from pydantic import Field
 from reaper_mcp.tools.common import ConfirmParams, Params, Spec
 
 
+class Inspect(Params):
+    project_id: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=128,
+        description="Project to inspect; omit for the visible one",
+    )
+
+
 class SaveAs(ConfirmParams):
     path: str = Field(
         min_length=5,
@@ -19,16 +28,17 @@ SPECS = [
     Spec(
         "reaper_get_project",
         "project.get",
-        Params,
+        Inspect,
         "read",
-        "Inspect the active project and its session ID.",
+        "Inspect the visible project, or the open project with the given session ID.",
     ),
     Spec(
         "reaper_list_projects",
         "project.list",
         Params,
         "read",
-        "List open project tabs; IDs are session-scoped.",
+        "List open project tabs. Every tool works on the tab whose project_id it receives, visible "
+        "or not; keep using the ID of your own project.",
     ),
     Spec(
         "reaper_save_project",
@@ -42,7 +52,7 @@ SPECS = [
         "project.save_as",
         SaveAs,
         "destructive",
-        "Save the active project to a new .rpp file and keep working on that file. Requires "
+        "Save the project to a new .rpp file and keep working on that file. Requires "
         "confirmation; existing files are refused unless overwrite=true. Media is not copied.",
     ),
     Spec(

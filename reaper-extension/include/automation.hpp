@@ -76,7 +76,7 @@ inline json create_track_envelope(const json& p) {
     const char* label=kbd_getTextFromCmd(kind->action,nullptr);
     if(lowercase(label?label:"")!=kind->label)
         throw Error("UNSUPPORTED_ENVELOPE_ACTION","This REAPER build/language does not expose the verified envelope action");
-    {OnlyTrackSelected selection(proj,t);Main_OnCommandEx(kind->action,0,proj);}
+    {VisibleProject visible(proj);OnlyTrackSelected selection(proj,t);Main_OnCommandEx(kind->action,0,proj);}
     auto* env=GetTrackEnvelopeByChunkName(t,kind->chunk);
     if(!env)throw Error("EDIT_FAILED","REAPER did not create the envelope");
     return ready_envelope(env,true);
