@@ -37,6 +37,11 @@
 - Add an opt-in workflow that runs 12 checks against a disposable REAPER 7.84 on
   Windows. It covers the entries above marked as outstanding, within the scope in
   docs/VALIDATION.md; third-party plugins remain unverified.
+- Wait up to 50 seconds for operations that can load large samplers, and keep other
+  sessions' requests alive while REAPER is blocked by such a load.
+- Keep answers readable when a plugin or preset name is not valid UTF-8, and report
+  unexpected host failures as INTERNAL_ERROR instead of INVALID_PARAMETER.
+- Refuse to share the local bridge port with another process.
 - Document limited local real-host validation without changing alpha status or
   claiming general plugin, audio-quality or clean-machine installer acceptance.
 
