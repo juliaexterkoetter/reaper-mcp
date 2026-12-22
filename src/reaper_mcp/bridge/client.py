@@ -12,7 +12,6 @@ from reaper_mcp.bridge.errors import BridgeError
 from reaper_mcp.bridge.protocol import MAX_FRAME, Discovery, decode_response, encode_request
 from reaper_mcp.config import BridgeConfig, resource_dir
 
-
 # These can load plugins with large sample libraries or write big files. The client
 # waits longer for them, but stays under the 60 seconds common to MCP clients.
 SLOW_METHODS = frozenset(
