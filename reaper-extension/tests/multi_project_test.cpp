@@ -118,7 +118,7 @@ int main(){
         // A closed tab or a different file in the same tab invalidates the ID.
         const auto renamed=(base/"b2.rpp").u8string();
         call("project.save_as",{{"project_id",b},{"path",renamed}});
-        require(tabs[1].path==renamed && call("project.get",{{"project_id",b}}).at("path")==renamed,"Save As lost the ID or used the visible tab");
+        require(same_file(std::filesystem::u8path(tabs[1].path),std::filesystem::u8path(renamed)) && tabs[0].path==(base/"a.rpp").u8string() && call("project.get",{{"project_id",b}}).at("path")==tabs[1].path,"Save As lost the ID or used the visible tab");
         tabs[1].path=(base/"other.rpp").u8string();
         require(code("tracks.list",{{"project_id",b}})=="PROJECT_CHANGED","replaced project accepted");
         const auto c=call("project.list",json::object()).at(1).at("project_id");
