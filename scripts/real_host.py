@@ -117,7 +117,8 @@ def explain_missing_bridge(folder: Path) -> None:
 
 
 def start(folder: Path) -> None:
-    command = [str(folder / "reaper.exe"), "-newinst", "-nosplash", "-ignoreerrors"]
+    command = [str(folder / "reaper.exe"), "-cfgfile", str(folder / "reaper.ini")]
+    command += ["-newinst", "-nosplash", "-ignoreerrors"]
     process = subprocess.Popen([*command, str(folder / "projects" / "first.rpp")], cwd=folder)
     (folder / "driver" / "pid").write_text(str(process.pid))
     client = BridgeClient(folder)
