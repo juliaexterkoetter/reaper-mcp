@@ -7,6 +7,7 @@ import argparse
 import asyncio
 import ctypes
 import os
+import re
 import subprocess
 import sys
 import time
@@ -93,12 +94,33 @@ def decline_audio_setup(pid: int) -> None:
         user32.PostMessageW(ctypes.c_void_p(dialog), 0x0111, 7, 0)  # WM_COMMAND, IDNO
 
 
+def explain_missing_bridge(folder: Path) -> None:
+    """The extension refuses to load when one requested host function is absent."""
+    for name in ("UserPlugins", "ReaperMCP"):
+        print(name, [p.name for p in (folder / name).glob("*")])
+    header = (ROOT / "reaper-extension" / "include" / "api.hpp").read_text()
+    names = re.findall(r"REAPERAPI_WANT_(\w+)", header)
+    wanted = ",".join(f'"{name}"' for name in names)
+    (folder / "driver" / "request.lua").write_text(
+        f"local missing = {{}}\nfor _, name in ipairs({{{wanted}}}) do\n"
+        "  if not reaper.APIExists(name) then missing[#missing + 1] = name end\nend\n"
+        'return reaper.GetAppVersion() .. " missing: " .. table.concat(missing, ", ")'
+    )
+    response = folder / "driver" / "response.txt"
+    for _ in range(30):
+        if response.exists():
+            print(response.read_text())
+            return
+        time.sleep(1)
+    print("Scripts are not running inside REAPER")
+
+
 def start(folder: Path) -> None:
     command = [str(folder / "reaper.exe"), "-newinst", "-nosplash", "-ignoreerrors"]
     process = subprocess.Popen([*command, str(folder / "projects" / "first.rpp")], cwd=folder)
     (folder / "driver" / "pid").write_text(str(process.pid))
     client = BridgeClient(folder)
-    limit = time.monotonic() + 90
+    limit = time.monotonic() + 45
     while time.monotonic() < limit:
         if process.poll() is not None:
             raise SystemExit(f"REAPER exited early with code {process.returncode}")
@@ -112,6 +134,7 @@ def start(folder: Path) -> None:
             time.sleep(1)
     else:
         print("\n".join(windows(process.pid)))
+        explain_missing_bridge(folder)
         raise SystemExit(f"The bridge did not answer: {last}")
     time.sleep(5)
     print("\n".join(windows(process.pid)))
