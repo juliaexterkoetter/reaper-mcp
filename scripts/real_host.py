@@ -80,18 +80,22 @@ def windows(pid: int) -> list[str]:
     return found
 
 
-def decline_audio_setup(pid: int) -> None:
-    """Answer No to one known first-run question; every other dialog stays visible."""
+def close_startup_notices(pid: int) -> None:
+    """Close three known first-run windows. The licensing reminder is left alone."""
     if sys.platform != "win32":
         return
     user32 = ctypes.windll.user32
     find = user32.FindWindowExW
     find.restype = ctypes.c_void_p
-    for title in windows(pid):
-        if "You have not yet selected an audio device" not in title:
-            continue
-        dialog = find(None, None, "#32770", "REAPER")
-        user32.PostMessageW(ctypes.c_void_p(dialog), 0x0111, 7, 0)  # WM_COMMAND, IDNO
+
+    def send(title: str, message: int, value: int) -> None:
+        if dialog := find(None, None, "#32770", title):
+            user32.PostMessageW(ctypes.c_void_p(dialog), message, value, 0)
+
+    if any("You have not yet selected an audio device" in entry for entry in windows(pid)):
+        send("REAPER", 0x0111, 7)  # WM_COMMAND, IDNO
+    for title in ("REAPER New Version Notification", "Error opening devices"):
+        send(title, 0x0010, 0)  # WM_CLOSE
 
 
 def explain_missing_bridge(folder: Path) -> None:
@@ -130,13 +134,15 @@ def start(folder: Path) -> None:
             break
         except BridgeError as error:
             last = error
-            decline_audio_setup(process.pid)
+            close_startup_notices(process.pid)
             time.sleep(1)
     else:
         print("\n".join(windows(process.pid)))
         explain_missing_bridge(folder)
         raise SystemExit(f"The bridge did not answer: {last}")
-    time.sleep(5)
+    for _ in range(8):
+        close_startup_notices(process.pid)
+        time.sleep(1)
     print("\n".join(windows(process.pid)))
 
 
