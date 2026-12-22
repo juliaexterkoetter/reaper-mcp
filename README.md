@@ -52,7 +52,7 @@ Use the supplied test project or a disposable copy for initial acceptance.
 
 | Area | Implemented in this alpha | Boundaries |
 |---|---|---|
-| Projects | Inspect tabs/current project, save, Save As, native Undo/Redo | Save As needs an existing local directory and does not copy media |
+| Projects | Work in any open tab, including two sessions in different tabs; save, Save As, native Undo/Redo | Save As needs an existing local directory and does not copy media |
 | Tracks | List/get/create/delete/rename; dB, pan %, mute, solo | Normal tracks; use GUIDs for duplicate names |
 | Items and takes | List/get/split/move/trim/delete, gain/fades; inspect takes | Locked items rejected; source files never deleted |
 | Transport | Play/stop/pause, state and edit cursor | Read-only policy blocks changes |

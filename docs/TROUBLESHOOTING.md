@@ -19,7 +19,8 @@ those if necessary. Never share `ReaperMCP/config.json`, which contains the toke
 | CODEX_NOT_FOUND | Install the official Codex CLI and make `codex mcp list` work in the same user account. Rerun Setup. |
 | CODEX_CONFLICT | Inspect `codex mcp get reaper-mcp --json`. An entry created/changed elsewhere is preserved. Resolve its ownership before removal or reinstall. |
 | PROTOCOL_VERSION_MISMATCH | Close REAPER and reinstall matching Python server and native DLL versions. Restart Codex too. |
-| PROJECT_CHANGED | A project tab changed. Inspect the project again and use its new session ID. |
+| PROJECT_CHANGED | The tab was closed or shows another file. List projects and use the new session ID. |
+| ACTIVE_PROJECT_BUSY | The visible project is playing or recording. Stop it before rendering or creating a track envelope in another tab. |
 | AMBIGUOUS_TRACK | Read tracks and use the specific GUID, not the duplicated name. |
 | BRIDGE_TIMEOUT | An edit may already have happened. Inspect state or use Undo; never automatically repeat an edit. Native rendering can block status temporarily. |
 | UNSUPPORTED_CAPABILITY | The running DLL does not expose that method. Check versions and restart REAPER after upgrades. |

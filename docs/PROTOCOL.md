@@ -20,5 +20,5 @@ unknown: inspect state before editing again. Server closes clients after 2 secon
 
 Track/item/FX selectors use GUIDs, tracks may also use exact names; duplicate
 names return AMBIGUOUS_TRACK. Indices are only used for API-specific parameters
-and validated against fresh counts. Operations target the current project;
-clients must inspect again after tab changes. Mutations form native Undo blocks.
+and validated against fresh counts. Operations target the open tab named by
+project_id, visible or not; see ADR 13. Clients must inspect again after PROJECT_CHANGED. Mutations form native Undo blocks.

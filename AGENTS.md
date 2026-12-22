@@ -12,7 +12,7 @@ on the main-thread timer. Bridge methods are explicit allowlisted capabilities.
 Mocks, synthetic PE files and substituted SDK functions belong only in tests.
 
 Use GUIDs for tracks/items/takes/FX/markers. Project IDs are session-scoped.
-Require current project identity for bound operations. Validate inputs on both
+Require the exact project identity for bound operations; never assume the visible tab. Validate inputs on both
 sides, maintain independent policy checks, use native Undo for project edits,
 and never retry a timed-out mutation. Never log tokens or request/media content.
 Do not introduce arbitrary command/action execution or a remote listener.

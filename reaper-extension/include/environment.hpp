@@ -23,7 +23,7 @@ inline void add_environment_operations(){
         json result={{"reaper_version",GetAppVersion()},{"extension_version","0.1.0a1"},
             {"protocol_version",1},{"resource_directory",GetResourcePath()},
             {"available_fx_tool","reaper_list_available_fx"},{"render_preset_application","planned"}};
-        result["project"]=proj?project_info(proj,-1):json(nullptr);
+        result["project"]=proj?project_info(proj):json(nullptr);
         result["device_sample_rate"]=GetAudioDeviceInfo("SRATE",rate,sizeof(rate))?json(rate):json(nullptr);
         result["project_sample_rate"]=proj && GetSetProjectInfo(proj,"PROJECT_SRATE_USE",0,false)!=0
             ?json(GetSetProjectInfo(proj,"PROJECT_SRATE",0,false)):json(nullptr);

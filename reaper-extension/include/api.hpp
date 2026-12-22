@@ -22,7 +22,8 @@
 #define REAPERAPI_WANT_GetSetMediaTrackInfo_String
 #define REAPERAPI_WANT_GetMediaTrackInfo_Value
 #define REAPERAPI_WANT_SetMediaTrackInfo_Value
-#define REAPERAPI_WANT_InsertTrackAtIndex
+#define REAPERAPI_WANT_InsertTrackInProject
+#define REAPERAPI_WANT_SelectProjectInstance
 #define REAPERAPI_WANT_DeleteTrack
 #define REAPERAPI_WANT_TrackList_AdjustWindows
 #define REAPERAPI_WANT_CountMediaItems

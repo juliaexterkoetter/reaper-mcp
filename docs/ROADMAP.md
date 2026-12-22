@@ -27,7 +27,7 @@ gate is met; native compilation and fixture tests alone are insufficient.
   localization beyond the conservatively checked built-in render action.
 - Spectrum/silence analysis, analysis of non-WAV or surround audio and opt-in semantic mixing workflows.
 - Video after audio workflows are validated.
-- macOS/Linux/native ARM, explicit multiple REAPER-instance selection.
+- macOS/Linux/native ARM, selection between several REAPER processes.
 - Signed releases and a verified automatic updater; `update` currently provides
   a download link only.
 

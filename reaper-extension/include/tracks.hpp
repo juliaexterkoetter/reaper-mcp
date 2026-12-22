@@ -70,7 +70,7 @@ inline void add_track_operations() {
     }};
     operations["tracks.create"]={"write",true,[](const json& p){
         auto* proj=project(p); auto name=text(p,"name",1024); int index=CountTracks(proj);
-        InsertTrackAtIndex(index,true); auto* t=GetTrack(proj,index);
+        InsertTrackInProject(proj,index,1); auto* t=GetTrack(proj,index);
         if(!t) throw Error("EDIT_FAILED", "Track creation failed");
         if(!GetSetMediaTrackInfo_String(t,"P_NAME",name.data(),true)) throw Error("EDIT_FAILED", "Track created but naming failed; use Undo");
         TrackList_AdjustWindows(false); return track_info(t);

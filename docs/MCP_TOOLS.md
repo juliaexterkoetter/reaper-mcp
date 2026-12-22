@@ -5,16 +5,18 @@ arguments. Native tools return `{"result": ...}`. Runtime errors are MCP tool
 errors with a stable application code in the message. MCP annotations describe
 intent; both Python and native code enforce policy independently.
 
-Call `reaper_get_project` first. Pass its `project_id` to project-bound tools;
-a tab switch produces PROJECT_CHANGED. Project IDs are process-session scoped,
+Call `reaper_get_project` (visible tab) or `reaper_list_projects` first and pass
+the `project_id` to project-bound tools. They act on exactly that tab, visible or
+not, so two sessions can work in different tabs. PROJECT_CHANGED means the tab was
+closed or shows another file. Project IDs are process-session scoped,
 not persistent project GUIDs. They must not be cached across REAPER restarts.
 
 | Tool | Access | Behavior |
 |---|---|---|
 | reaper_ping | read | MCP process health; not a REAPER connectivity check |
 | reaper_get_server_info | read | MCP server and protocol version |
-| reaper_get_project | read | Active project's name, path, session ID and state |
-| reaper_list_projects | read | Open project tabs |
+| reaper_get_project | read | Visible project, or the one given by `project_id`: name, path, ID and state |
+| reaper_list_projects | read | Open project tabs; `active` marks the visible one |
 | reaper_save_project | destructive | Save existing file with confirm=true |
 | reaper_save_project_as | destructive | Save As to a new local .rpp with confirm=true |
 | reaper_undo | destructive | Native Undo, including edits made outside MCP |
@@ -40,7 +42,7 @@ solo/unsolo. Exact names are accepted but duplicates return AMBIGUOUS_TRACK;
 use returned GUIDs. `volume_db: null` means silence. `relative: true` applies a
 delta in dB, e.g. -3. Relative changes from silence are rejected. Pan ranges
 from -100 (left) to +100 (right). All changes use native Undo blocks. Track
-creation appends to the active project. Deletion requires confirmation.
+creation appends to the given project. Deletion requires confirmation.
 The master track is not included. Lists have a 2000-track safety ceiling.
 
 ## Media items
@@ -110,7 +112,8 @@ are Undo blocks. Point tools never create an envelope by themselves.
 Track envelopes come from built-in REAPER actions whose English descriptions are
 verified first; a localized build returns UNSUPPORTED_ENVELOPE_ACTION. The track
 selection is restored afterwards. Mute, width, send and master envelopes are not
-covered.
+covered. Creating one in a background tab shows that tab for an instant; if the
+visible project is playing or recording, ACTIVE_PROJECT_BUSY is returned instead.
 
 ## Render (experimental)
 
@@ -141,7 +144,10 @@ The initial response is `queued`, not success. Native render may block REAPER's
 timer; status calls can time out while busy. Retry read-only status later, never
 repeat render.start on uncertainty. `output-produced` means a nonempty file was
 observed, not that content/quality was verified; cancellation may leave a partial
-file. Audition output. Jobs are session-local. Rendering/preset UX needs real
+file. Audition output. Jobs are session-local, and each
+project keeps its own last job; `other_project_rendering` tells whether REAPER is
+busy with another one. A background tab is shown while it renders; this is refused
+with ACTIVE_PROJECT_BUSY while the visible project plays or records. Rendering/preset UX needs real
 REAPER acceptance testing. Preset application remains planned.
 
 ## Loudness analysis
