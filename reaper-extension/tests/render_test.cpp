@@ -20,6 +20,12 @@ HWND dialog(bool cancel){
     return window;
 }
 
+HWND question(bool with_cancel=false){
+    HWND window=dialog(with_cancel);
+    for(int id:{IDYES,IDNO})CreateWindowExW(0,L"BUTTON",L"",WS_CHILD|WS_VISIBLE,0,0,50,20,window,reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)),GetModuleHandleW(nullptr),nullptr);
+    return window;
+}
+
 void require(bool condition,const char* message){if(!condition)throw std::runtime_error(message);}
 void restored(){
     require(sample_rate==original_rate,"sample rate not restored");
@@ -157,6 +163,29 @@ int main(){
             require(dispatch("render.cancel",cancel_args(),"confirm-destructive").at("cancel_requested")==true,"repeat cancel failed");
         },[&]{target_window=dialog(true);write(1000);pump(true);DestroyWindow(target_window);});
         require(click && render_job.at("state")=="cancelled" && render_job.at("bytes")==1000,"cancel result wrong");
+        // REAPER then asks whether to save the incomplete file. Only that new question is
+        // answered, with Yes, and only after a cancel requested through the bridge.
+        for(bool cancelled:{true,false}) {
+            HWND earlier=question(),asked=nullptr;std::map<HWND,std::vector<int>> pressed;
+            monitored([&]{
+                if(cancelled && !render_progress.cancel_requested)dispatch("render.cancel",cancel_args(),"confirm-destructive");
+            },[&]{
+                target_window=dialog(true);write(1000);pump(cancelled);DestroyWindow(target_window);target_window=nullptr;
+                asked=question();HWND other=question(true);
+                const auto limit=GetTickCount64()+450;MSG message{};
+                while(GetTickCount64()<limit){
+                    while(PeekMessageW(&message,nullptr,0,0,PM_REMOVE)){
+                        if(message.message==WM_COMMAND)pressed[message.hwnd].push_back(LOWORD(message.wParam));
+                        DispatchMessageW(&message);
+                    }
+                    Sleep(5);
+                }
+                DestroyWindow(asked);DestroyWindow(other);
+            });
+            DestroyWindow(earlier);
+            if(cancelled)require(pressed.size()==1 && pressed[asked]==std::vector<int>{IDYES},"wrong answer to the save question");
+            else require(pressed.empty(),"answered a question without a cancel request");
+        }
         monitored([&]{
             require(code("render.cancel",cancel_args())=="CANCEL_UNAVAILABLE","ambiguous dialog accepted");
         },[&]{auto* a=dialog(true);auto* b=dialog(true);write(10);pump(false);DestroyWindow(a);DestroyWindow(b);});

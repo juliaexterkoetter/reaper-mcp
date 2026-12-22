@@ -10,7 +10,7 @@ struct FakeNote{double from,to;int channel,pitch,velocity;};
 struct FakeCC{double at;int message,channel,data1,data2;};
 struct FakeItem{std::string guid;double start,length;bool midi=true,locked=false;std::string name;std::vector<FakeNote> notes;std::vector<FakeCC> cc;};
 std::vector<std::unique_ptr<FakeItem>> media;
-int sorts=0,undo_blocks=0,refuse_after=-1;
+int dirty=0,sorts=0,undo_blocks=0,refuse_after=-1;
 FakeItem* fake(MediaItem* p){return reinterpret_cast<FakeItem*>(p);}
 FakeItem* fake(MediaItem_Take* p){return reinterpret_cast<FakeItem*>(p);}
 void require(bool condition,const std::string& message){if(!condition)throw std::runtime_error(message);}
@@ -39,8 +39,9 @@ int main(){
     TimeMap2_QNToTime=[](ReaProject*,double qn){return qn/2;};TimeMap2_timeToQN=[](ReaProject*,double t){return t*2;};
     TimeMap_QNToMeasures=[](ReaProject*,double qn,double* from,double* to){const int bar=static_cast<int>(qn/4);*from=bar*4;*to=bar*4+4;return bar+1;};
     TimeMap_GetTimeSigAtTime=[](ReaProject*,double,int* n,int* d,double* bpm){*n=4;*d=4;*bpm=120;};
-    MIDI_GetPPQPosFromProjQN=[](MediaItem_Take* p,double qn){return (qn-fake(p)->start*2)*960;};
-    MIDI_GetProjQNFromPPQPos=[](MediaItem_Take* p,double ppq){return ppq/960+fake(p)->start*2;};
+    MIDI_GetPPQPosFromProjTime=[](MediaItem_Take* p,double t){return (t-fake(p)->start)*1920-1e-9;};
+    MIDI_GetProjTimeFromPPQPos=[](MediaItem_Take* p,double ppq){
+        require(ppq==std::floor(ppq),"a position lost its whole tick");return ppq/1920+fake(p)->start;};
     MIDI_CountEvts=[](MediaItem_Take* p,int* notes,int* cc,int* other){*notes=static_cast<int>(fake(p)->notes.size());*cc=static_cast<int>(fake(p)->cc.size());*other=0;return *notes+*cc;};
     MIDI_GetHash=[](MediaItem_Take* p,bool notes_only,char* out,int){
         require(!notes_only,"hash must cover every event");std::string value;
@@ -60,6 +61,7 @@ int main(){
     MIDI_GetCC=[](MediaItem_Take* p,int i,bool* s,bool* m,double* at,int* message,int* channel,int* a,int* b){
         const auto& c=fake(p)->cc.at(i);*s=*m=false;*at=c.at;*message=c.message;*channel=c.channel;*a=c.data1;*b=c.data2;return true;};
     MIDI_DeleteCC=[](MediaItem_Take* p,int i){auto& c=fake(p)->cc;c.erase(c.begin()+i);return true;};
+    MarkTrackItemsDirty=[](MediaTrack* t,MediaItem* it){require(t && it,"nothing marked");++dirty;};
     MIDI_Sort=[](MediaItem_Take* p){++sorts;auto& n=fake(p)->notes;std::stable_sort(n.begin(),n.end(),[](const FakeNote& a,const FakeNote& b){return a.from<b.from;});};
     Undo_BeginBlock2=[](ReaProject*){++undo_blocks;};Undo_EndBlock2=[](ReaProject*,const char*,int){};UpdateArrange=[](){};
     refresh_projects();add_midi_operations();
@@ -127,7 +129,7 @@ int main(){
         require(code("notes",{{"item","{AUDIO}"}})=="NOT_MIDI","audio item accepted");
         it.locked=true;require(code("add_notes",{{"notes",json::array({note(4,1,60)})}})=="ITEM_LOCKED","locked item edited");it.locked=false;
         require(code("add_notes",{{"notes",json::array({note(4,1,60)})}},"read-only")=="PERMISSION_DENIED","policy bypass");
-        require(undo_blocks>0,"no undo block");
+        require(undo_blocks>0 && dirty>0 && dirty==sorts,"an edit was not marked for Undo");
         std::cout<<"MIDI editing checks passed\n";return 0;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }

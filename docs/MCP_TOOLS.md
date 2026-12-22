@@ -171,7 +171,8 @@ operation returns RENDER_ACTIVE.
 REAPER opened for that render. If that window cannot be identified with
 certainty, CANCEL_UNAVAILABLE is returned and nothing is pressed; cancel it in
 REAPER instead. After a request the final state is `cancelled`, with the bytes
-left on disk. Partial files are kept, never deleted.
+left on disk. Partial files are kept, never deleted: the bridge answers Yes when
+REAPER asks whether to save the incomplete file.
 
 The initial response is `queued`, not success. Native render may block REAPER's
 timer; status calls can time out while busy. Retry read-only status later, never

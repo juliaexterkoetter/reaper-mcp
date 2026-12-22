@@ -21,6 +21,11 @@ appeared after the render began. Require exactly one such dialog and require
 REAPER to report this project as rendering. Otherwise change nothing. A
 requested cancel ends as `cancelled`, and any partial file is kept and reported.
 
+REAPER 7.84 then asks whether to save the incomplete file, and stays blocked until
+someone answers. After a cancel requested through the bridge, and only then, press
+Yes in the one new dialog that offers Yes and No but no Cancel. Yes keeps the file,
+because the bridge deletes no media.
+
 ## Alternatives
 Worker threads would violate the threading rule or duplicate the bridge.
 Synthetic keystrokes could reach another window. Matching window titles would
@@ -28,8 +33,8 @@ depend on the language. Killing the process would lose work.
 
 ## Consequences
 If a REAPER version does not pump messages, status still times out as before. If
-its window differs, cancel is refused. Both must be recorded by real-host
-acceptance; fixture tests reproduce the message loop, not REAPER's window.
+its window differs, cancel is refused. Fixture tests reproduce the message loop,
+not REAPER's window; the real-host workflow confirms both on REAPER 7.84.
 
 Sources: EnumProjects (index 0x40000000) and RENDER_* in the pinned SDK;
 https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-settimer .
