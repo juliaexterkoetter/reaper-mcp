@@ -88,5 +88,11 @@
 #define REAPERAPI_WANT_Main_OnCommandEx
 #define REAPERAPI_WANT_GetProjectLength
 #define REAPERAPI_WANT_GetSet_LoopTimeRange2
+#define REAPERAPI_WANT_GetFXEnvelope
+#define REAPERAPI_WANT_GetMasterTrack
+#define REAPERAPI_WANT_IsTrackSelected
+#define REAPERAPI_WANT_SetTrackSelected
+#define REAPERAPI_WANT_SetOnlyTrackSelected
+#define REAPERAPI_WANT_PreventUIRefresh
 #define REAPERAPI_WANT_GetAudioDeviceInfo
 #include "reaper_plugin_functions.h"

@@ -58,7 +58,7 @@ Use the supplied test project or a disposable copy for initial acceptance.
 | Transport | Play/stop/pause, state and edit cursor | Read-only policy blocks changes |
 | FX | Discover installed plugins; add/remove/bypass; normalized parameters | Top-level normal track FX; plugin-dependent behavior |
 | Markers/regions | List/create/update/delete by persistent GUID | Requires modern REAPER API baseline |
-| Automation | Read envelopes; volume/pan base-point creation/update; point deletion | Existing envelopes only; no automation-item pools |
+| Automation | Read envelopes; create volume/pan and FX parameter envelopes; volume/pan point creation/update; point deletion | FX envelope points are read-only; no automation-item pools |
 | Render | Settings, isolated queued master-mix output, progress and cancel request | Experimental; progress is an estimate; nonempty output is not audio validation |
 | Loudness | LUFS, loudness range, sample peak and true peak of a WAV or the last render | Mono/stereo uncompressed WAV only; measures, never changes audio |
 | Environment | Versions, sample rates, resource paths, FX chains/templates discovery | Discovery only; preset application planned |
