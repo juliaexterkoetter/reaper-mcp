@@ -129,15 +129,14 @@ inline json save_project_as(const json& p) {
     if(existed)before=std::filesystem::last_write_time(target);
     // 8 = make this the file name of the project, as the Save As dialog does.
     Main_SaveProjectEx(proj,target.u8string().c_str(),8);
+    // Same project under a new name, even if a check below fails: callers keep their ID.
+    const auto now=project_path(proj);project_files[proj]=now.u8string();
     char header[17]{};
     {std::ifstream file(target,std::ios::binary);file.read(header,16);}
     if(std::string(header)!="<REAPER_PROJECT " ||
         (existed && std::filesystem::last_write_time(target)==before))
         throw Error("SAVE_FAILED","REAPER did not write the project; inspect the destination");
-    const auto now=project_path(proj);
-    // Same project under a new name: callers keep their ID.
-    if(same_file(now,target))project_files[proj]=now.u8string();
-    else
+    if(!same_file(now,target))
         throw Error("SAVE_INCOMPLETE","The file was written but REAPER still uses the previous project path");
     return {{"saved",true},{"path",target.u8string()},{"overwritten",existed},
         {"dirty",IsProjectDirty(proj)!=0},{"media_copied",false}};
