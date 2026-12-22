@@ -1,0 +1,125 @@
+"""Prepare and start a disposable portable REAPER for the opt-in real-host tests.
+
+Never point this at a personal installation: it writes REAPER settings and scripts.
+"""
+
+import argparse
+import asyncio
+import ctypes
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from reaper_mcp.bridge.client import BridgeClient
+from reaper_mcp.bridge.errors import BridgeError
+from reaper_mcp.install.manager import install
+
+ROOT = Path(__file__).resolve().parents[1]
+SETTINGS = """[REAPER]
+verchk=0
+undomaxmem=64
+[audioconfig]
+mode={mode}
+"""
+PROJECT = """<REAPER_PROJECT 0.1 "7.80/x64" 1
+  TEMPO {tempo} 4 4
+  SAMPLERATE 48000 1 0
+  <TRACK
+    NAME {track}
+  >
+>
+"""
+
+
+def prepare(folder: Path, extension: Path, audio_mode: int) -> None:
+    if not (folder / "reaper.exe").is_file() or (folder / "reaper.ini").exists():
+        raise SystemExit("Expected a freshly extracted portable REAPER without settings")
+    (folder / "reaper.ini").write_text(SETTINGS.format(mode=audio_mode))
+    for name in ("Scripts", "driver", "projects", "FXChains", "TrackTemplates"):
+        (folder / name).mkdir(exist_ok=True)
+    (folder / "Scripts" / "__startup.lua").write_bytes(
+        (ROOT / "tests" / "e2e" / "host" / "__startup.lua").read_bytes()
+    )
+    for name, tempo, track in (("first", 120, "Voice"), ("second", 90, "Keys"), ("third", 60, "X")):
+        (folder / "projects" / f"{name}.rpp").write_text(PROJECT.format(tempo=tempo, track=track))
+    install(folder, folder, extension)
+
+
+def windows(pid: int) -> list[str]:
+    """Titles and texts of the visible windows, to diagnose a blocking dialog."""
+    if sys.platform != "win32":
+        return []
+    user32 = ctypes.windll.user32
+    found: list[str] = []
+    callback_type = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+
+    def text(handle: int) -> str:
+        buffer = ctypes.create_unicode_buffer(300)
+        user32.GetWindowTextW(ctypes.c_void_p(handle), buffer, 300)
+        return buffer.value
+
+    def visit(handle: int, _: int) -> bool:
+        owner = ctypes.c_ulong()
+        user32.GetWindowThreadProcessId(ctypes.c_void_p(handle), ctypes.byref(owner))
+        if owner.value == pid and user32.IsWindowVisible(ctypes.c_void_p(handle)):
+            children: list[str] = []
+
+            def child(item: int, _: int) -> bool:
+                if value := text(item):
+                    children.append(value)
+                return len(children) < 25
+
+            user32.EnumChildWindows(ctypes.c_void_p(handle), callback_type(child), None)
+            found.append(f"{text(handle)!r}: {children}")
+        return True
+
+    user32.EnumWindows(callback_type(visit), None)
+    return found
+
+
+def start(folder: Path) -> None:
+    command = [str(folder / "reaper.exe"), "-newinst", "-nosplash", "-ignoreerrors"]
+    process = subprocess.Popen([*command, str(folder / "projects" / "first.rpp")], cwd=folder)
+    (folder / "driver" / "pid").write_text(str(process.pid))
+    client = BridgeClient(folder)
+    limit = time.monotonic() + 90
+    while time.monotonic() < limit:
+        if process.poll() is not None:
+            raise SystemExit(f"REAPER exited early with code {process.returncode}")
+        try:
+            info = asyncio.run(client.call("bridge.info"))
+            print("Bridge ready:", info["reaper_version"], info["extension_version"])
+            break
+        except BridgeError as error:
+            last = error
+            time.sleep(1)
+    else:
+        print("\n".join(windows(process.pid)))
+        raise SystemExit(f"The bridge did not answer: {last}")
+    time.sleep(5)
+    print("\n".join(windows(process.pid)))
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("action", choices=["prepare", "start", "windows"])
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("--extension", type=Path)
+    parser.add_argument("--audio-mode", type=int, default=4)
+    args = parser.parse_args()
+    folder = args.folder.resolve()
+    os.environ["REAPER_MCP_RESOURCE"] = str(folder)
+    if args.action == "prepare":
+        if args.extension is None:
+            parser.error("prepare needs --extension")
+        prepare(folder, args.extension, args.audio_mode)
+    elif args.action == "start":
+        start(folder)
+    else:
+        print("\n".join(windows(int((folder / "driver" / "pid").read_text()))))
+
+
+if __name__ == "__main__":
+    main()
