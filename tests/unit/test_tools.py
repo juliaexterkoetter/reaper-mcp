@@ -98,3 +98,13 @@ async def test_save_as_rejects_non_project_paths(path):
             {"params": {"project_id": "1", "path": path, "confirm": True}},
         )
     assert not bridge.calls
+
+
+async def test_unknown_envelope_kind_is_rejected():
+    bridge = RecordingBridge()
+    with pytest.raises(ToolError):
+        await create_server(bridge).call_tool(
+            "reaper_create_track_envelope",
+            {"params": {"project_id": "1", "track": "Voz", "kind": "tempo"}},
+        )
+    assert not bridge.calls

@@ -16,6 +16,9 @@
 - Add `reaper_analyze_loudness` and `reaper_get_loudness_analysis`: LUFS, loudness
   range, sample peak and true peak of mono/stereo WAV files, tested with
   EBU-style signals. Analysis runs in slices without blocking REAPER.
+- Add `reaper_create_track_envelope` (volume/pan, normal and pre-FX) and
+  `reaper_create_fx_envelope`. Envelope reads now include `active` and `visible`.
+  Fixture-tested; real-host acceptance is outstanding.
 - Document limited local real-host validation without changing alpha status or
   claiming general plugin, audio-quality or clean-machine installer acceptance.
 

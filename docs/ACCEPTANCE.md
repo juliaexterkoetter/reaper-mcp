@@ -26,6 +26,11 @@ plugin discovered by the FX listing and change one normalized parameter; create
 and delete a marker/region; edit an existing volume-envelope point and reject a
 stale state version. Use returned GUIDs after edits.
 
+Envelope acceptance: on a track without envelopes, create a volume envelope, add a
+point and confirm both in REAPER. Repeat the creation and confirm that the point
+remains. Create an envelope for one FX parameter. Check that the track selection
+did not change and that one Undo reverts each step.
+
 Save As acceptance: save a copy under a new name in an existing folder, confirm
 the REAPER title bar shows the new file and the original is unchanged. Repeat
 with the same destination from another project and confirm it is refused without

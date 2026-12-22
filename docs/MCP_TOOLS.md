@@ -97,8 +97,20 @@ with REAPER scaling conversion. Other envelope types are readable; generic FX
 units and automation-item pools are not writable in this release. Deletion
 operates on base points only and requires confirmation. Update/delete require
 `expected_state_version` from the preceding envelope read, so stale indices
-fail closed. Re-read after edits because sorting can change indices. Creation
-of envelope lanes is planned; tools do not silently create lanes or change modes.
+fail closed. Re-read after edits because sorting can change indices.
+
+`reaper_create_track_envelope` creates a `volume`, `pan`, `volume_pre_fx` or
+`pan_pre_fx` envelope and returns the GUID used by the point tools.
+`reaper_create_fx_envelope` does the same for one parameter of a track FX, given
+the FX GUID and parameter index; writing its points is still planned. If the
+envelope already exists it is kept with its points: `created` is false, and
+`activated` is true when it was bypassed or hidden and had to be enabled. Both
+are Undo blocks. Point tools never create an envelope by themselves.
+
+Track envelopes come from built-in REAPER actions whose English descriptions are
+verified first; a localized build returns UNSUPPORTED_ENVELOPE_ACTION. The track
+selection is restored afterwards. Mute, width, send and master envelopes are not
+covered.
 
 ## Render (experimental)
 

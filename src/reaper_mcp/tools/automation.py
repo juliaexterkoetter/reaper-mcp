@@ -3,6 +3,7 @@ from typing import Literal
 from pydantic import Field
 
 from reaper_mcp.tools.common import Spec
+from reaper_mcp.tools.fx import Parameter
 from reaper_mcp.tools.tracks import Track
 
 
@@ -13,6 +14,10 @@ class Envelope(Track):
 class EnvelopeRead(Envelope):
     offset: int = Field(default=0, ge=0, le=10000000)
     limit: int = Field(default=200, ge=1, le=1000)
+
+
+class TrackEnvelopeCreate(Track):
+    kind: Literal["volume", "pan", "volume_pre_fx", "pan_pre_fx"]
 
 
 class PointCreate(Envelope):
@@ -48,6 +53,22 @@ SPECS = [
         EnvelopeRead,
         "read",
         "Read paginated base-envelope points and project state version.",
+    ),
+    Spec(
+        "reaper_create_track_envelope",
+        "automation.create_track_envelope",
+        TrackEnvelopeCreate,
+        "write",
+        "Create and show a volume or pan envelope on a track, or activate the existing one. "
+        "Returns its GUID for automation points.",
+    ),
+    Spec(
+        "reaper_create_fx_envelope",
+        "automation.create_fx_envelope",
+        Parameter,
+        "write",
+        "Create and show the envelope of one track FX parameter, or activate the existing one. "
+        "Its points can be read but not written by this server.",
     ),
     Spec(
         "reaper_create_automation_point",
