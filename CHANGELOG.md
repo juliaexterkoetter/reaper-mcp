@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `reaper_save_project_as` with an explicit local-path, extension and
+  overwrite policy, verified on disk. Media copying is not performed. Covered by
+  native fixture tests; real-host acceptance is outstanding.
 - Fix isolated rendering on REAPER 7.84 when the single target list ends in a
   semicolon; retain rejection of empty/multiple targets, outside destinations
   and existing files.

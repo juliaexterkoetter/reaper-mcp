@@ -16,11 +16,19 @@ not persistent project GUIDs. They must not be cached across REAPER restarts.
 | reaper_get_project | read | Active project's name, path, session ID and state |
 | reaper_list_projects | read | Open project tabs |
 | reaper_save_project | destructive | Save existing file with confirm=true |
+| reaper_save_project_as | destructive | Save As to a new local .rpp with confirm=true |
 | reaper_undo | destructive | Native Undo, including edits made outside MCP |
 | reaper_redo | destructive | Native Redo |
 
-Saving a never-saved project is deliberately rejected instead of displaying a
-Save As dialog. Save As is planned, pending safe path/overwrite handling.
+`reaper_save_project` rejects a never-saved project instead of displaying a
+Save As dialog; use `reaper_save_project_as` for the first save. It requires an
+absolute local path ending in `.rpp` inside an existing directory. An existing
+file produces OUTPUT_EXISTS unless `overwrite: true` is passed after explicit
+user approval. A file open in another tab, a non-regular file, a network path or
+a name reserved by Windows is always refused. The project keeps its session ID
+and continues on the new file, like REAPER's own Save As. Media files are not
+copied or moved. The result is checked on disk; SAVE_FAILED or SAVE_INCOMPLETE
+means the destination must be inspected before trying again.
 
 Confirmation is a client assertion after user approval, not cryptographic proof
 of consent. Use read-only policy when edits must be technically impossible.

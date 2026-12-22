@@ -26,6 +26,11 @@ plugin discovered by the FX listing and change one normalized parameter; create
 and delete a marker/region; edit an existing volume-envelope point and reject a
 stale state version. Use returned GUIDs after edits.
 
+Save As acceptance: save a copy under a new name in an existing folder, confirm
+the REAPER title bar shows the new file and the original is unchanged. Repeat
+with the same destination from another project and confirm it is refused without
+`overwrite`. Try an unsaved project, a missing folder and a path with accents.
+
 Rendering is experimental. Configure a simple single master output in REAPER,
 approve one render, wait for it to finish, then query render status and compare its job ID. Check the new
 output directory, audition the file and confirm original settings were restored.
