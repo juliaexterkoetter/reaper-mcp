@@ -39,8 +39,9 @@ int main(){
     TimeMap2_QNToTime=[](ReaProject*,double qn){return qn/2;};TimeMap2_timeToQN=[](ReaProject*,double t){return t*2;};
     TimeMap_QNToMeasures=[](ReaProject*,double qn,double* from,double* to){const int bar=static_cast<int>(qn/4);*from=bar*4;*to=bar*4+4;return bar+1;};
     TimeMap_GetTimeSigAtTime=[](ReaProject*,double,int* n,int* d,double* bpm){*n=4;*d=4;*bpm=120;};
-    MIDI_GetPPQPosFromProjQN=[](MediaItem_Take* p,double qn){return (qn-fake(p)->start*2)*960;};
-    MIDI_GetProjQNFromPPQPos=[](MediaItem_Take* p,double ppq){return ppq/960+fake(p)->start*2;};
+    MIDI_GetPPQPosFromProjTime=[](MediaItem_Take* p,double t){return (t-fake(p)->start)*1920-1e-9;};
+    MIDI_GetProjTimeFromPPQPos=[](MediaItem_Take* p,double ppq){
+        require(ppq==std::floor(ppq),"a position lost its whole tick");return ppq/1920+fake(p)->start;};
     MIDI_CountEvts=[](MediaItem_Take* p,int* notes,int* cc,int* other){*notes=static_cast<int>(fake(p)->notes.size());*cc=static_cast<int>(fake(p)->cc.size());*other=0;return *notes+*cc;};
     MIDI_GetHash=[](MediaItem_Take* p,bool notes_only,char* out,int){
         require(!notes_only,"hash must cover every event");std::string value;

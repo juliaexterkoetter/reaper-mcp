@@ -19,6 +19,15 @@ inline void check_midi_version(const json& p,MediaItem_Take* take) {
         throw Error("MIDI_CHANGED","The MIDI changed since it was read; list it again");
 }
 struct MidiCounts { int notes=0,cc=0,other=0; };
+// REAPER's own quarter-note conversions for takes use the tempo map of the visible
+// project, whatever project the take belongs to. Its time conversions do not.
+inline double take_quarter(ReaProject* proj,MediaItem_Take* take,double ppq) {
+    return TimeMap2_timeToQN(proj,MIDI_GetProjTimeFromPPQPos(take,ppq));
+}
+// MIDI positions are whole ticks; rounding keeps floating-point noise from losing one.
+inline double take_ppq(ReaProject* proj,MediaItem_Take* take,double quarter) {
+    return std::round(MIDI_GetPPQPosFromProjTime(take,TimeMap2_QNToTime(proj,quarter)));
+}
 inline MidiCounts midi_counts(MediaItem_Take* take) {
     MidiCounts n;MIDI_CountEvts(take,&n.notes,&n.cc,&n.other);return n;
 }
@@ -28,8 +37,8 @@ inline std::string pitch_name(int pitch) {
 }
 // MIDI functions alone do not tell REAPER that the item changed. Without the mark no
 // undo point is stored, and Undo would revert whatever came before this edit.
-inline void commit_midi(const json& p,MediaItem_Take* take) {
-    MIDI_Sort(take);auto* it=item(p);MarkTrackItemsDirty(GetMediaItemTrack(it),it);
+inline void commit_midi(MediaItem* it,MediaItem_Take* take) {
+    MIDI_Sort(take);MarkTrackItemsDirty(GetMediaItemTrack(it),it);
 }
 inline json midi_result(MediaItem_Take* take) {
     const auto n=midi_counts(take);
@@ -63,6 +72,7 @@ inline json create_midi_item(const json& p) {
     if(!take || !TakeIsMIDI(take))throw Error("EDIT_FAILED","The new item has no MIDI take; inspect or Undo");
     if(!name.empty() && !GetSetMediaItemTakeInfo_String(take,"P_NAME",name.data(),true))
         throw Error("EDIT_FAILED","Item created but naming failed; use Undo");
+    commit_midi(it,take);
     auto result=item_info(it);result["take"]=take_info(take);
     result["start_quarter"]=start;result["end_quarter"]=end;result["midi_version"]=midi_version(take);
     return result;
@@ -71,7 +81,7 @@ inline json note_info(ReaProject* proj,MediaItem_Take* take,int index) {
     bool selected=false,muted=false;double from=0,to=0;int channel=0,pitch=0,velocity=0;
     if(!MIDI_GetNote(take,index,&selected,&muted,&from,&to,&channel,&pitch,&velocity))
         throw Error("READ_FAILED","MIDI note unavailable");
-    const double start=MIDI_GetProjQNFromPPQPos(take,from),end=MIDI_GetProjQNFromPPQPos(take,to);
+    const double start=take_quarter(proj,take,from),end=take_quarter(proj,take,to);
     return {{"index",index},{"pitch",pitch},{"name",pitch_name(pitch)},{"velocity",velocity},{"channel",channel+1},
         {"start_quarter",start},{"length_quarters",end-start},
         {"start_seconds",TimeMap2_QNToTime(proj,start)},{"muted",muted}};
@@ -96,10 +106,10 @@ inline json add_midi_notes(const json& p) {
         valid.push_back({start,start+length,integer(n,"pitch",0,127),n.contains("velocity")?integer(n,"velocity",1,127):96,
             n.contains("channel")?integer(n,"channel",1,16):1});
     }
-    const int before=midi_counts(take).notes;const bool no_sort=true;bool ok=true;
-    for(const auto& n:valid)ok=MIDI_InsertNote(take,false,false,MIDI_GetPPQPosFromProjQN(take,n.start),
-        MIDI_GetPPQPosFromProjQN(take,n.end),n.channel-1,n.pitch,n.velocity,&no_sort) && ok;
-    commit_midi(p,take);
+    auto* proj=project(p);const int before=midi_counts(take).notes;const bool no_sort=true;bool ok=true;
+    for(const auto& n:valid)ok=MIDI_InsertNote(take,false,false,take_ppq(proj,take,n.start),
+        take_ppq(proj,take,n.end),n.channel-1,n.pitch,n.velocity,&no_sort) && ok;
+    commit_midi(item(p),take);
     auto result=midi_result(take);const int added=result.at("note_count").get<int>()-before;
     if(!ok || added!=static_cast<int>(valid.size()))throw Error("EDIT_FAILED","REAPER did not add every note; inspect or Undo");
     result["added"]=added;return result;
@@ -117,12 +127,12 @@ inline json update_midi_note(const json& p) {
         const double start=given("start_quarter")?number(p,"start_quarter",0,max_quarter):old.at("start_quarter").get<double>();
         const double end=start+(given("length_quarters")?number(p,"length_quarters",1.0/256,max_quarter):old.at("length_quarters").get<double>());
         ItemRange(p).require(start,end);
-        from=MIDI_GetPPQPosFromProjQN(take,start);to=MIDI_GetPPQPosFromProjQN(take,end);
+        from=take_ppq(project(p),take,start);to=take_ppq(project(p),take,end);
     }
     const bool no_sort=true;
     const bool ok=MIDI_SetNote(take,index,nullptr,nullptr,moved?&from:nullptr,moved?&to:nullptr,nullptr,
         pitch<0?nullptr:&pitch,velocity<0?nullptr:&velocity,&no_sort);
-    commit_midi(p,take);
+    commit_midi(item(p),take);
     if(!ok)throw Error("EDIT_FAILED","REAPER did not change the note; inspect or Undo");
     auto result=midi_result(take);result["reread_required"]=true;return result;
 }
@@ -135,7 +145,7 @@ inline json delete_midi_events(const json& p,bool notes) {
     for(auto it=indices.rbegin();it!=indices.rend();++it)
         if(!(notes?MIDI_DeleteNote(take,*it):MIDI_DeleteCC(take,*it)))
             throw Error("EDIT_FAILED","REAPER did not delete every event; inspect or Undo");
-    commit_midi(p,take);
+    commit_midi(item(p),take);
     auto result=midi_result(take);result["deleted"]=indices.size();result["reread_required"]=true;return result;
 }
 inline json list_midi_cc(const json& p) {
@@ -145,7 +155,7 @@ inline json list_midi_cc(const json& p) {
     for(int i=offset;i<std::min(count,offset+limit);++i) {
         bool selected=false,muted=false;double at=0;int message=0,channel=0,data1=0,data2=0;
         if(!MIDI_GetCC(take,i,&selected,&muted,&at,&message,&channel,&data1,&data2))throw Error("READ_FAILED","MIDI event unavailable");
-        const double quarter=MIDI_GetProjQNFromPPQPos(take,at);
+        const double quarter=take_quarter(proj,take,at);
         const char* kind=message==0xB0?"cc":message==0xE0?"pitch_bend":message==0xC0?"program":message==0xD0?"channel_pressure":
             message==0xA0?"poly_pressure":"other";
         events.push_back({{"index",i},{"kind",kind},{"controller",message==0xB0?json(data1):json(nullptr)},
@@ -163,9 +173,9 @@ inline json add_midi_cc(const json& p) {
         const double at=number(e,"position_quarter",0,max_quarter);range.require(at,at);
         valid.push_back({at,integer(e,"controller",0,127),integer(e,"value",0,127),e.contains("channel")?integer(e,"channel",1,16):1});
     }
-    const int before=midi_counts(take).cc;bool ok=true;
-    for(const auto& e:valid)ok=MIDI_InsertCC(take,false,false,MIDI_GetPPQPosFromProjQN(take,e.at),0xB0,e.channel-1,e.controller,e.value) && ok;
-    commit_midi(p,take);
+    auto* proj=project(p);const int before=midi_counts(take).cc;bool ok=true;
+    for(const auto& e:valid)ok=MIDI_InsertCC(take,false,false,take_ppq(proj,take,e.at),0xB0,e.channel-1,e.controller,e.value) && ok;
+    commit_midi(item(p),take);
     auto result=midi_result(take);const int added=result.at("cc_count").get<int>()-before;
     if(!ok || added!=static_cast<int>(valid.size()))throw Error("EDIT_FAILED","REAPER did not add every event; inspect or Undo");
     result["added"]=added;return result;

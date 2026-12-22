@@ -173,20 +173,141 @@ async def test_envelope_in_hidden_project_restores_the_tab(host, tabs):
 
 async def test_playback_is_not_interrupted(host, tabs):
     first, second = tabs
-    track = "Keys"  # From the project file, without default envelopes
+    template = Path(FOLDER) / "TrackTemplates" / "Plain.RTrackTemplate"
+    template.write_text("<TRACK\n  NAME Plain\n>\n")
     await call("reaper_play", project_id=first)
     await asyncio.sleep(0.5)
     if host("return reaper.GetPlayState()") != "1":
         pytest.skip("This machine cannot play audio")
+    # REAPER can only insert a template in the visible tab, so this must be refused.
     await fails(
         "ACTIVE_PROJECT_BUSY",
-        "reaper_create_track_envelope",
+        "reaper_insert_track_template",
         project_id=second,
-        track=track,
-        kind="pan",
+        template=template.name,
     )
+    await new_track(second, "Added during playback")
     assert host("return reaper.GetPlayState()") == "1" and visible(host) == "first"
     await call("reaper_stop", project_id=first)
+    template.unlink()
+
+
+@pytest.mark.parametrize("where", ["visible", "hidden"])
+async def test_every_edit_is_one_named_undo_step(host, tabs, where):
+    """An edit REAPER does not record would make Undo revert the user's previous work."""
+    project = tabs[where == "hidden"]
+    lua = SELECT + f"local p = {'first' if where == 'visible' else 'tab([[second]])'}\n"
+    missing = []
+
+    async def edit(tool, method, **params):
+        result = await call(tool, project_id=project, **params)
+        label = host(lua + "return reaper.Undo_CanUndo2(p)")
+        if label != f"REAPER MCP: {method}":
+            missing.append((method, label))
+        return result
+
+    async def version(**envelope):
+        state = await call("reaper_get_envelope", project_id=project, **envelope)
+        return state["state_version"]
+
+    track = (await edit("reaper_create_track", "tracks.create", name="Undo"))["guid"]
+    on = {"track": track}
+    await edit("reaper_set_track_volume", "tracks.volume", **on, volume_db=-3.0)
+    await edit("reaper_set_track_pan", "tracks.pan", **on, pan_percent=20.0)
+    await edit("reaper_rename_track", "tracks.rename", **on, name="Undo 2")
+    for action in ("mute", "unmute", "solo", "unsolo"):
+        await edit(f"reaper_{action}_track", f"tracks.{action}", **on)
+
+    fx = await edit("reaper_add_fx", "fx.add", **on, plugin="VST: ReaEQ (Cockos)")
+    at = {**on, "fx": fx["guid"]}
+    await edit(
+        "reaper_set_fx_parameter", "fx.set_parameter", **at, parameter=0, normalized_value=0.3
+    )
+    await edit("reaper_set_fx_preset", "fx.set_preset", **at, index=1)
+    await edit("reaper_disable_fx", "fx.disable", **at)
+    await edit("reaper_enable_fx", "fx.enable", **at)
+    await edit("reaper_bypass_fx", "fx.bypass", **at)
+    await edit("reaper_create_fx_envelope", "automation.create_fx_envelope", **at, parameter=1)
+    env = await edit(
+        "reaper_create_track_envelope", "automation.create_track_envelope", **on, kind="volume"
+    )
+    env = {**on, "envelope": env["guid"]}
+    point = {"value": -6.0, "unit": "db"}
+    await edit(
+        "reaper_create_automation_point", "automation.create", **env, **point, time_seconds=3.0
+    )
+    await edit(
+        "reaper_update_automation_point",
+        "automation.update",
+        **env,
+        **point,
+        time_seconds=4.0,
+        point_index=1,
+        expected_state_version=await version(**env),
+    )
+    await edit(
+        "reaper_delete_automation_point",
+        "automation.delete",
+        **env,
+        point_index=1,
+        expected_state_version=await version(**env),
+        confirm=True,
+    )
+    await edit("reaper_remove_fx", "fx.remove", **at, confirm=True)
+
+    item = await edit(
+        "reaper_create_midi_item", "midi.create_item", **on, start_quarter=0.0, end_quarter=16.0
+    )
+    it = {"item": item["guid"]}
+    await edit("reaper_add_midi_notes", "midi.add_notes", **it, notes=[note(0.0, 1.0, 60)])
+    event = {"controller": 1, "value": 9, "position_quarter": 1.0}
+    changed = await edit("reaper_add_midi_cc", "midi.add_cc", **it, events=[event])
+    changed = await edit(
+        "reaper_update_midi_note",
+        "midi.update_note",
+        **it,
+        note_index=0,
+        velocity=30,
+        expected_midi_version=changed["midi_version"],
+    )
+    for tool, method in (
+        ("reaper_delete_midi_cc", "midi.delete_cc"),
+        ("reaper_delete_midi_notes", "midi.delete_notes"),
+    ):
+        changed = await edit(
+            tool,
+            method,
+            **it,
+            indices=[0],
+            expected_midi_version=changed["midi_version"],
+            confirm=True,
+        )
+    await edit("reaper_move_item", "items.move", **it, position_seconds=1.0)
+    await edit("reaper_set_item_volume", "items.volume", **it, volume_db=-3.0)
+    await edit("reaper_set_item_fade_in", "items.fade_in", **it, seconds=0.5)
+    await edit("reaper_set_item_fade_out", "items.fade_out", **it, seconds=0.5)
+    await edit(
+        "reaper_trim_item", "items.trim", **it, start_seconds=1.0, end_seconds=5.0, confirm=True
+    )
+    await edit("reaper_split_item", "items.split", **it, position_seconds=3.0)
+    await edit("reaper_delete_item", "items.delete", **it, confirm=True)
+
+    for kind, span in (("marker", {}), ("region", {"end_seconds": 9.0})):
+        made = await edit(
+            f"reaper_create_{kind}", f"{kind}s.create", name="A", position_seconds=2.0, **span
+        )
+        guid = {"guid": made["guid"]}
+        await edit(
+            f"reaper_update_{kind}",
+            f"{kind}s.update",
+            name="B",
+            position_seconds=2.0,
+            **span,
+            **guid,
+        )
+        await edit(f"reaper_delete_{kind}", f"{kind}s.delete", **guid, confirm=True)
+    await edit("reaper_delete_track", "tracks.delete", **on, confirm=True)
+    assert missing == []
 
 
 async def test_midi_round_trip(host, tabs):
@@ -215,23 +336,6 @@ async def test_midi_round_trip(host, tabs):
     )
     listed = await call("reaper_list_midi_notes", **target)
     assert [n["pitch"] for n in listed["notes"]] == [60, 64, 67]
-    print("Notes:", listed)
-    print(
-        host(
-            SELECT + 'local p = tab("second")\n'
-            "local item = reaper.GetMediaItem(p, reaper.CountMediaItems(p) - 1)\n"
-            "local take = reaper.GetActiveTake(item)\n"
-            'local out = {reaper.GetMediaItemInfo_Value(item, "D_POSITION")}\n'
-            "for _, q in ipairs({4, 4.5, 8, 12}) do\n"
-            "  out[#out + 1] = q .. '>' .. reaper.MIDI_GetPPQPosFromProjQN(take, q)\nend\n"
-            "for i = 0, 2 do\n"
-            "  local _, _, _, a, b, _, n = reaper.MIDI_GetNote(take, i)\n"
-            "  out[#out + 1] = n .. ':' .. a .. '-' .. b\nend\n"
-            "for _, t in ipairs({0, 480, 3840}) do\n"
-            "  out[#out + 1] = t .. '<' .. reaper.MIDI_GetProjQNFromPPQPos(take, t)\nend\n"
-            "return table.concat(out, ' ')"
-        )
-    )
     assert [n["start_quarter"] for n in listed["notes"]] == pytest.approx([4, 4.5, 8])
     assert [n["length_quarters"] for n in listed["notes"]] == pytest.approx([1, 0.25, 4])
     assert listed["notes"][2]["channel"] == 2

@@ -113,8 +113,8 @@
 #define REAPERAPI_WANT_MIDI_InsertCC
 #define REAPERAPI_WANT_MIDI_DeleteCC
 #define REAPERAPI_WANT_MIDI_Sort
-#define REAPERAPI_WANT_MIDI_GetPPQPosFromProjQN
-#define REAPERAPI_WANT_MIDI_GetProjQNFromPPQPos
+#define REAPERAPI_WANT_MIDI_GetPPQPosFromProjTime
+#define REAPERAPI_WANT_MIDI_GetProjTimeFromPPQPos
 #define REAPERAPI_WANT_CreateNewMIDIItemInProj
 #define REAPERAPI_WANT_TimeMap2_QNToTime
 #define REAPERAPI_WANT_TimeMap2_timeToQN
