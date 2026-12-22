@@ -4,9 +4,6 @@
 name: Real REAPER
 on:
   workflow_dispatch:
-  # Lets a branch with this prefix run the checks before it is merged.
-  push:
-    branches: ['test/real-host**']
 permissions:
   contents: read
 concurrency:
