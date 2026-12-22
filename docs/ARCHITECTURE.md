@@ -19,6 +19,8 @@ REAPER resource directory and requires a random per-installation token.
 A nonblocking timer services bounded connections on the REAPER main thread;
 there are no worker-thread REAPER API calls. Long native actions can still block
 REAPER; render requires separate treatment and must not pretend to be async.
+While the render action pumps window messages, a thread timer on that same main
+thread serves only render status and cancel; see ADR 10.
 
 ## Official sources consulted (2026-09-17)
 

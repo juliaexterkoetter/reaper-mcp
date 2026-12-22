@@ -34,6 +34,10 @@ with the same destination from another project and confirm it is refused without
 Rendering is experimental. Configure a simple single master output in REAPER,
 approve one render, wait for it to finish, then query render status and compare its job ID. Check the new
 output directory, audition the file and confirm original settings were restored.
+Render a project long enough to take a minute. While it runs, ask for the status
+and confirm that bytes and the estimated percentage grow. Ask to cancel, confirm
+the render window closes and the final state is `cancelled`. Record a timeout or
+CANCEL_UNAVAILABLE as a limitation of that REAPER version, not as a pass.
 A nonempty file is not evidence that rendering completed without cancellation.
 
 Optional developer read-only E2E:

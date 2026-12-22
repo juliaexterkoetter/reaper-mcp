@@ -112,6 +112,19 @@ format and no add-to-project. Other modes fail closed. The built-in action is
 verified by its English description at runtime; localized descriptions that do
 not match are rejected. No arbitrary action tool is exposed.
 
+While a job runs, `reaper_get_render_status` adds `elapsed_seconds`,
+`bytes_written` and `estimated_percent`. The percentage compares the file size
+with the expected size of an uncompressed WAV (16, 24, 32 or 64 bits). It is
+capped at 99 and is null for other formats, an unknown sample rate or a file not
+created yet. Only status and cancel are answered during a render; every other
+operation returns RENDER_ACTIVE.
+
+`reaper_cancel_render` takes the `job_id`. It presses Cancel on the one window
+REAPER opened for that render. If that window cannot be identified with
+certainty, CANCEL_UNAVAILABLE is returned and nothing is pressed; cancel it in
+REAPER instead. After a request the final state is `cancelled`, with the bytes
+left on disk. Partial files are kept, never deleted.
+
 The initial response is `queued`, not success. Native render may block REAPER's
 timer; status calls can time out while busy. Retry read-only status later, never
 repeat render.start on uncertainty. `output-produced` means a nonempty file was

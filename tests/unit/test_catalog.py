@@ -20,6 +20,7 @@ EXAMPLE = {
     "normalized_value": 0.5,
     "guid": "{MARKER}",
     "confirm": True,
+    "job_id": "reaper-mcp-1-2",
     "path": "C:/Projects/copy.rpp",
     "sample_rate": 48000,
     "channels": 2,
