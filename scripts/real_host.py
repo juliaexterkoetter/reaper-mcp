@@ -100,23 +100,20 @@ def close_startup_notices(pid: int) -> None:
 
 def explain_missing_bridge(folder: Path) -> None:
     """The extension refuses to load when one requested host function is absent."""
-    for name in ("UserPlugins", "ReaperMCP"):
-        print(name, [p.name for p in (folder / name).glob("*")])
+    personal = Path(os.environ.get("APPDATA", folder)) / "REAPER"
+    print("Portable files:", sorted(p.name for p in folder.iterdir()))
+    print("Personal files:", sorted(p.name for p in personal.glob("*")))
+    print("Private files:", [p.name for p in (folder / "ReaperMCP").glob("*")])
     header = (ROOT / "reaper-extension" / "include" / "api.hpp").read_text()
+    host = (folder / "reaper.exe").read_bytes()
     names = re.findall(r"REAPERAPI_WANT_(\w+)", header)
-    wanted = ",".join(f'"{name}"' for name in names)
-    (folder / "driver" / "request.lua").write_text(
-        f"local missing = {{}}\nfor _, name in ipairs({{{wanted}}}) do\n"
-        "  if not reaper.APIExists(name) then missing[#missing + 1] = name end\nend\n"
-        'return reaper.GetAppVersion() .. " missing: " .. table.concat(missing, ", ")'
-    )
-    response = folder / "driver" / "response.txt"
-    for _ in range(30):
-        if response.exists():
-            print(response.read_text())
-            return
-        time.sleep(1)
-    print("Scripts are not running inside REAPER")
+    print("Names absent from reaper.exe:", [n for n in names if n.encode() + b"\0" not in host])
+    if sys.platform == "win32":
+        try:
+            ctypes.WinDLL(str(folder / "UserPlugins" / "reaper_mcp.dll"))
+            print("The extension DLL loads")
+        except OSError as error:
+            print("The extension DLL does not load:", error)
 
 
 def start(folder: Path) -> None:
