@@ -10,6 +10,7 @@ A passing fixture test is not described as a real REAPER test.
 | Native CTest | Windows MSVC binaries with substituted SDK function pointers | Bridge lifecycle and adapter orchestration, item trim, render isolation |
 | Frozen executable | Real packaged executable + official MCP client and installed Codex CLI | Bundle completeness, registration, reinstall, diagnosis and cleanup |
 | Setup lifecycle | Actual compiled Inno installer and uninstaller on Windows CI | Distribution installation/removal with paths containing spaces |
+| Disposable real host | Actual REAPER 7.84 on a Windows runner, started by the opt-in `Real REAPER` workflow | Tool results checked through ReaScript, Undo and files; scope below |
 | Real host E2E | Opt-in read-only test, acceptance checklist and local MCP runs | Limited actual REAPER behavior; scope below |
 
 Synthetic PE headers used in installer smoke tests are installation fixtures,
@@ -30,6 +31,28 @@ in the test, not the official EBU files. During development, three synthetic
 programmes (44.1, 48 and 96 kHz) were also compared with FFmpeg `ebur128`:
 integrated loudness and range agreed within 0.1 LU and true peak within 0.2 dB.
 This is agreement with a reference tool, not a compliance certification.
+
+## Disposable real-host workflow — 2026-12-22
+
+`.github/workflows/real-host.yml` downloads REAPER 7.84/x64 from its publisher,
+checks its SHA-256, extracts it as a portable copy, installs the freshly compiled
+extension and starts it with two projects at different tempos. It runs on demand
+and on `test/real-host*` branches, never as part of ordinary CI. REAPER runs under
+its evaluation terms and is not redistributed. First-run questions are declined; the
+licensing reminder is left untouched. Every tool call goes through the MCP server and
+the native bridge. A script inside REAPER plays the user's part and reads state
+independently of the bridge.
+
+The 12 checks cover edits, Undo and envelopes in a tab that is not visible, a user
+changing tabs, refusal to switch tabs during playback, one named undo step for each
+of the edit tools exercised (visible and hidden project), MIDI round trips and
+version conflicts, a 1000-note batch, ReaEQ presets, an FX chain and a track
+template with ReaSynth, a hidden-project render whose first sound falls at the
+expected musical time, its loudness result, cancelling a long render, Save As and
+ID expiry when a tab opens another file.
+
+They do not cover third-party plugins or samplers, audio hardware, recording,
+installation by Setup, other REAPER versions or perceptual quality.
 
 ## Local real-host validation — 2026-11-16
 

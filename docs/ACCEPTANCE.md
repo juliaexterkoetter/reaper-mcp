@@ -73,5 +73,9 @@ $env:REAPER_MCP_E2E = "1"
 pytest tests/e2e -q
 ```
 
+To run the disposable real-host checks, start the `Real REAPER` workflow from the
+Actions page. They edit, render and replace projects, so never point
+`REAPER_MCP_DISPOSABLE_HOST` or `scripts/real_host.py` at a personal installation.
+
 Report the release version, doctor output, and which steps passed. No passwords,
 tokens, private audio or complete project files are needed for initial diagnosis.

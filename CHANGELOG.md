@@ -28,6 +28,15 @@
   Fixture-tested; real-host acceptance is outstanding.
 - Add FX presets, FX-chain and track-template loading, so saved samplers can be used
   with their instruments. Fixture-tested; real-host acceptance is outstanding.
+- Fix MIDI positions in a project that is not the visible tab: REAPER converts
+  quarter notes with the visible project's tempo map. Found on a real host.
+- Fix missing undo points after MIDI item, note and control-change edits and after a
+  new FX envelope, where Undo reverted earlier work instead. Found on a real host.
+- Fix rendering of a project that is not the visible tab, and answer REAPER's
+  question after a cancelled render, keeping the partial file. Found on a real host.
+- Add an opt-in workflow that runs 12 checks against a disposable REAPER 7.84 on
+  Windows. It covers the entries above marked as outstanding, within the scope in
+  docs/VALIDATION.md; third-party plugins remain unverified.
 - Document limited local real-host validation without changing alpha status or
   claiming general plugin, audio-quality or clean-machine installer acceptance.
 
