@@ -36,8 +36,8 @@ This is agreement with a reference tool, not a compliance certification.
 
 `.github/workflows/real-host.yml` downloads REAPER 7.84/x64 from its publisher,
 checks its SHA-256, extracts it as a portable copy, installs the freshly compiled
-extension and starts it with two projects at different tempos. It runs on demand
-and on `test/real-host*` branches, never as part of ordinary CI. REAPER runs under
+extension and starts it with two projects at different tempos. It runs only on
+demand, for any branch, and never as part of ordinary CI. REAPER runs under
 its evaluation terms and is not redistributed. First-run questions are declined; the
 licensing reminder is left untouched. Every tool call goes through the MCP server and
 the native bridge. A script inside REAPER plays the user's part and reads state

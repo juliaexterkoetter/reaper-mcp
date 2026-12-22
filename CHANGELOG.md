@@ -37,6 +37,7 @@
 - Add an opt-in workflow that runs 12 checks against a disposable REAPER 7.84 on
   Windows. It covers the entries above marked as outstanding, within the scope in
   docs/VALIDATION.md; third-party plugins remain unverified.
+- Update PyJWT, opentelemetry-api, setuptools and pip past published vulnerabilities.
 - Document limited local real-host validation without changing alpha status or
   claiming general plugin, audio-quality or clean-machine installer acceptance.
 
