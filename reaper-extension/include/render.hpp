@@ -32,8 +32,8 @@ inline json render_job_for(const json& p) {
 }
 struct RenderProgress {
     unsigned long long started=0,expected_bytes=0;
-    std::set<HWND> dialogs_before;
-    bool cancel_requested=false;
+    std::set<HWND> dialogs_before,questions_before;
+    bool cancel_requested=false,answered=false;
 };
 inline RenderProgress render_progress;
 // Expected size of an uncompressed WAV, or 0 when it cannot be derived honestly.
@@ -93,6 +93,16 @@ inline json cancel_render(const json& p) {
     render_progress.cancel_requested=true;
     return render_status();
 }
+// The cancel already expressed the user's intent, so the follow-up question must not
+// leave REAPER blocked. Yes keeps the partial file: this bridge deletes no media.
+inline void keep_partial_output() {
+    if(!render_progress.cancel_requested || render_progress.answered)return;
+    std::vector<HWND> opened;
+    for(auto* window:yes_no_dialogs())if(!render_progress.questions_before.count(window))opened.push_back(window);
+    if(opened.size()!=1)return;
+    render_progress.answered=PostMessageW(opened[0],WM_COMMAND,MAKEWPARAM(IDYES,BN_CLICKED),
+        reinterpret_cast<LPARAM>(GetDlgItem(opened[0],IDYES)))!=0;
+}
 inline void validate_render(ReaProject* proj) {
     int settings=static_cast<int>(GetSetProjectInfo(proj,"RENDER_SETTINGS",0,false));
     int bounds=static_cast<int>(GetSetProjectInfo(proj,"RENDER_BOUNDSFLAG",0,false));
@@ -136,7 +146,8 @@ inline void run_pending_render() {
         if(targets.empty() || targets.find(';')!=std::string::npos)throw Error("UNSAFE_RENDER_TARGET","Expected one render target");
         auto target=std::filesystem::u8path(targets).lexically_normal();
         if(target.parent_path()!=root || std::filesystem::exists(target))throw Error("UNSAFE_RENDER_TARGET","Render target is outside the reserved directory or already exists");
-        render_progress={GetTickCount64(),has_extension(target,".wav")?expected_render_bytes(proj):0,cancellable_dialogs(),false};
+        render_progress={GetTickCount64(),has_extension(target,".wav")?expected_render_bytes(proj):0,cancellable_dialogs(),yes_no_dialogs()};
+        render_attention=keep_partial_output;
         render_job["state"]="running";render_job["target"]=target.u8string();
         {RenderPump pump;Main_OnCommandEx(41824,0,proj);}
         render_job["elapsed_seconds"]=static_cast<double>(GetTickCount64()-render_progress.started)/1000;

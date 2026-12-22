@@ -38,7 +38,7 @@ jobs:
       - name: Exercise the tools
         env:
           REAPER_MCP_DISPOSABLE_HOST: ${{ env.HOST }}
-        run: pytest tests/e2e/test_disposable_host.py -v -s --tb=short --color=no -p no:cacheprovider
+        run: pytest tests/e2e/test_a_probe.py tests/e2e/test_disposable_host.py -v -s --tb=short --color=no -p no:cacheprovider
       - name: Open windows
         if: always()
         run: python scripts/real_host.py windows "$env:HOST"

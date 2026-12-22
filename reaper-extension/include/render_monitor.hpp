@@ -6,6 +6,8 @@ namespace rmcp {
 // own progress window. A thread timer is dispatched by that pump, which lets the
 // bridge answer the read/cancel subset without any worker thread.
 inline std::function<void()> render_service;
+// Runs on every tick of an active render, with or without a client request.
+inline std::function<void()> render_attention;
 class RenderPump {
     UINT_PTR timer;
     static void CALLBACK fire(HWND,UINT,UINT_PTR,DWORD) noexcept {
@@ -13,6 +15,7 @@ class RenderPump {
         if(nested || !render_active || !render_service)return;
         nested=true;
         try{render_service();}catch(...){}
+        try{if(render_attention)render_attention();}catch(...){}
         nested=false;
     }
 public:
@@ -28,6 +31,19 @@ inline std::set<HWND> cancellable_dialogs() {
         wchar_t name[16]{};GetClassNameW(window,name,16);
         auto* button=GetDlgItem(window,IDCANCEL);
         if(std::wstring(name)==L"#32770" && IsWindowVisible(window) && button && IsWindowEnabled(button))
+            reinterpret_cast<std::set<HWND>*>(data)->insert(window);
+        return TRUE;
+    },reinterpret_cast<LPARAM>(&found));
+    return found;
+}
+// After a cancel, REAPER 7.84 asks whether to save the incomplete files: a dialog with
+// exactly Yes and No among its standard buttons.
+inline std::set<HWND> yes_no_dialogs() {
+    std::set<HWND> found;
+    EnumThreadWindows(GetCurrentThreadId(),[](HWND window,LPARAM data)->BOOL{
+        wchar_t name[16]{};GetClassNameW(window,name,16);
+        if(std::wstring(name)==L"#32770" && IsWindowVisible(window) && GetDlgItem(window,IDYES) &&
+            GetDlgItem(window,IDNO) && !GetDlgItem(window,IDOK) && !GetDlgItem(window,IDCANCEL))
             reinterpret_cast<std::set<HWND>*>(data)->insert(window);
         return TRUE;
     },reinterpret_cast<LPARAM>(&found));
