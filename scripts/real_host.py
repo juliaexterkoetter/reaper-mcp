@@ -81,7 +81,7 @@ def windows(pid: int) -> list[str]:
 
 
 def close_startup_notices(pid: int) -> None:
-    """Close three known first-run windows. The licensing reminder is left alone."""
+    """Answer No or close for the known first-run windows. The licensing reminder is left alone."""
     if sys.platform != "win32":
         return
     user32 = ctypes.windll.user32
@@ -94,6 +94,7 @@ def close_startup_notices(pid: int) -> None:
 
     if any("You have not yet selected an audio device" in entry for entry in windows(pid)):
         send("REAPER", 0x0111, 7)  # WM_COMMAND, IDNO
+    send("Portable installation", 0x0111, 7)  # Do not scan system plugin folders
     for title in ("REAPER New Version Notification", "Error opening devices"):
         send(title, 0x0010, 0)  # WM_CLOSE
 
