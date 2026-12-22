@@ -72,7 +72,7 @@ inline json create_midi_item(const json& p) {
     if(!take || !TakeIsMIDI(take))throw Error("EDIT_FAILED","The new item has no MIDI take; inspect or Undo");
     if(!name.empty() && !GetSetMediaItemTakeInfo_String(take,"P_NAME",name.data(),true))
         throw Error("EDIT_FAILED","Item created but naming failed; use Undo");
-    commit_midi(it,take);
+    MarkTrackItemsDirty(t,it); // For Undo, as in commit_midi.
     auto result=item_info(it);result["take"]=take_info(take);
     result["start_quarter"]=start;result["end_quarter"]=end;result["midi_version"]=midi_version(take);
     return result;

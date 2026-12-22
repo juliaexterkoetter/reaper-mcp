@@ -129,7 +129,7 @@ int main(){
         require(code("notes",{{"item","{AUDIO}"}})=="NOT_MIDI","audio item accepted");
         it.locked=true;require(code("add_notes",{{"notes",json::array({note(4,1,60)})}})=="ITEM_LOCKED","locked item edited");it.locked=false;
         require(code("add_notes",{{"notes",json::array({note(4,1,60)})}},"read-only")=="PERMISSION_DENIED","policy bypass");
-        require(undo_blocks>0 && dirty>0 && dirty==sorts,"an edit was not marked for Undo");
+        require(undo_blocks>0 && dirty==sorts+1,"an edit was not marked for Undo");
         std::cout<<"MIDI editing checks passed\n";return 0;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }

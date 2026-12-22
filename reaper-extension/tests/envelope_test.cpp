@@ -8,6 +8,7 @@ struct FakeEnvelope{std::string guid;bool active=true,visible=true;int points=1;
 struct FakeTrack{std::string guid;bool selected=false;std::map<std::string,FakeEnvelope> envelopes;};
 FakeTrack tracks[2]={{"{A}",false,{}},{"{B}",true,{}}},master{"{M}",true,{}};
 std::string label_prefix="Track: ";
+int flag_writes=0;
 bool action_works=true,setter_works=true;
 int actions=0,refresh=0,undo_depth=0,undo_blocks=0;
 MediaTrack* handle(FakeTrack* t){return reinterpret_cast<MediaTrack*>(t);}
@@ -35,7 +36,7 @@ int main(){
         auto* env=reinterpret_cast<FakeEnvelope*>(e);const std::string k=key;
         if(k=="GUID"){std::strcpy(value,env->guid.c_str());return true;}
         bool& flag=k=="ACTIVE"?env->active:env->visible;
-        if(set){if(!setter_works)return false;flag=value[0]=='1';}else std::strcpy(value,flag?"1":"0");return true;};
+        if(set){if(!setter_works)return false;++flag_writes;flag=value[0]=='1';}else std::strcpy(value,flag?"1":"0");return true;};
     GetEnvelopeName=[](TrackEnvelope*,char* out,int){std::strcpy(out,"Envelope");return true;};
     CountEnvelopePoints=[](TrackEnvelope* e){return reinterpret_cast<FakeEnvelope*>(e)->points;};
     GetEnvelopeScalingMode=[](TrackEnvelope*){return 0;};
@@ -84,7 +85,8 @@ int main(){
         require(code("create_track_envelope",{{"kind","volume"}})=="EDIT_FAILED" && tracks[1].selected && !tracks[0].selected && refresh==0,"silent failure accepted");
         require(code("create_track_envelope",{{"kind","tempo"}})=="INVALID_PARAMETER","unknown kind accepted");
         require(code("create_track_envelope",{{"kind","volume"}},"read-only")=="PERMISSION_DENIED","policy bypass");
-        env=call("create_fx_envelope",{{"fx","{FX}"},{"parameter",1}});
+        flag_writes=0;env=call("create_fx_envelope",{{"fx","{FX}"},{"parameter",1}});
+        require(flag_writes==2,"new FX envelope left without an undo point");
         require(env.at("created")==true && env.at("parameter").at("name")=="Cutoff","FX envelope not created");
         require(call("create_fx_envelope",{{"fx","{FX}"},{"parameter",1}}).at("created")==false,"existing FX envelope recreated");
         require(code("create_fx_envelope",{{"fx","{FX}"},{"parameter",2}})=="EDIT_FAILED","missing FX envelope accepted");
