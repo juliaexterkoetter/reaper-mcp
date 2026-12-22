@@ -20,6 +20,7 @@ those if necessary. Never share `ReaperMCP/config.json`, which contains the toke
 | CODEX_CONFLICT | Inspect `codex mcp get reaper-mcp --json`. An entry created/changed elsewhere is preserved. Resolve its ownership before removal or reinstall. |
 | PROTOCOL_VERSION_MISMATCH | Close REAPER and reinstall matching Python server and native DLL versions. Restart Codex too. |
 | PROJECT_CHANGED | The tab was closed or shows another file. List projects and use the new session ID. |
+| MIDI_CHANGED | The MIDI was edited after it was read. List it again and use the new midi_version. |
 | ACTIVE_PROJECT_BUSY | The visible project is playing or recording. Stop it before rendering or creating a track envelope in another tab. |
 | AMBIGUOUS_TRACK | Read tracks and use the specific GUID, not the duplicated name. |
 | BRIDGE_TIMEOUT | An edit may already have happened. Inspect state or use Undo; never automatically repeat an edit. Native rendering can block status temporarily. |

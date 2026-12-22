@@ -15,6 +15,7 @@ from reaper_mcp.tools.environment import SPECS as ENVIRONMENT_SPECS
 from reaper_mcp.tools.fx import SPECS as FX_SPECS
 from reaper_mcp.tools.items import SPECS as ITEM_SPECS
 from reaper_mcp.tools.markers import SPECS as MARKER_SPECS
+from reaper_mcp.tools.midi import SPECS as MIDI_SPECS
 from reaper_mcp.tools.project import SPECS as PROJECT_SPECS
 from reaper_mcp.tools.render import SPECS as RENDER_SPECS
 from reaper_mcp.tools.takes import SPECS as TAKE_SPECS
@@ -26,6 +27,7 @@ SPECS = (
     + TRACK_SPECS
     + ITEM_SPECS
     + TAKE_SPECS
+    + MIDI_SPECS
     + TRANSPORT_SPECS
     + FX_SPECS
     + MARKER_SPECS

@@ -38,6 +38,11 @@ the hidden tab and confirm that the original tab returns. Repeat while the visib
 plays and confirm ACTIVE_PROJECT_BUSY. Open another file in one of the tabs and confirm
 PROJECT_CHANGED.
 
+MIDI acceptance: in a project with a tempo change, create a MIDI item on a track with
+an instrument, add a chord and a sustain pedal, and confirm bar positions and sound in
+the MIDI editor. Edit a note by hand and confirm that a deletion based on the earlier
+list is refused. Check that one Undo reverts a whole batch.
+
 Save As acceptance: save a copy under a new name in an existing folder, confirm
 the REAPER title bar shows the new file and the original is unchanged. Repeat
 with the same destination from another project and confirm it is refused without

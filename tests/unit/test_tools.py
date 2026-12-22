@@ -108,3 +108,47 @@ async def test_unknown_envelope_kind_is_rejected():
             {"params": {"project_id": "1", "track": "Voz", "kind": "tempo"}},
         )
     assert not bridge.calls
+
+
+NOTE = {"pitch": 60, "start_quarter": 0.0, "length_quarters": 1.0}
+
+
+@pytest.mark.parametrize(
+    "notes",
+    [
+        [],
+        [NOTE] * 1001,
+        [{**NOTE, "pitch": 128}],
+        [{**NOTE, "velocity": 0}],
+        [{**NOTE, "channel": 17}],
+        [{**NOTE, "length_quarters": 0.0}],
+        [{**NOTE, "unknown": 1}],
+    ],
+)
+async def test_invalid_midi_notes_are_rejected(notes):
+    bridge = RecordingBridge()
+    with pytest.raises(ToolError):
+        await create_server(bridge).call_tool(
+            "reaper_add_midi_notes",
+            {"params": {"project_id": "1", "item": "{A}", "notes": notes}},
+        )
+    assert not bridge.calls
+
+
+async def test_midi_note_defaults_are_forwarded():
+    bridge = RecordingBridge()
+    await create_server(bridge).call_tool(
+        "reaper_add_midi_notes",
+        {"params": {"project_id": "1", "item": "{A}", "notes": [NOTE]}},
+    )
+    assert bridge.calls[0][1]["notes"] == [{**NOTE, "velocity": 96, "channel": 1}]
+
+
+@pytest.mark.parametrize("extra", [{}, {"position_seconds": 1.0, "position_quarter": 1.0}])
+async def test_musical_position_needs_exactly_one_unit(extra):
+    bridge = RecordingBridge()
+    with pytest.raises(ToolError):
+        await create_server(bridge).call_tool(
+            "reaper_get_musical_position", {"params": {"project_id": "1", **extra}}
+        )
+    assert not bridge.calls

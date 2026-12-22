@@ -23,6 +23,7 @@ gate is met; native compilation and fixture tests alone are insufficient.
 - FX-chain/track-template application, plugin/render presets, master/input/take FX
   and nested FX containers.
 - FX envelope point writes with generic parameter-unit handling, other envelope types and automation-item pools.
+- MIDI recording, quantizing and notation (score) events.
 - Wider render modes, audio-result verification and
   localization beyond the conservatively checked built-in render action.
 - Spectrum/silence analysis, analysis of non-WAV or surround audio and opt-in semantic mixing workflows.

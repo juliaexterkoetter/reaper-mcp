@@ -63,6 +63,24 @@ include take GUID/name, source offset, playback rate and MIDI status. Empty
 items have no active take (null); a list is limited to 1000 takes. Take mutation
 and source file access are not exposed.
 
+## MIDI
+
+`reaper_get_musical_position` converts seconds to quarter notes and back, with
+tempo, time signature and the limits of the measure. Other MIDI tools use absolute
+project quarter notes: in 4/4 from the start, bar 2 begins at quarter 4.
+
+`reaper_create_midi_item` creates an empty item. `reaper_list_midi_notes`,
+`reaper_add_midi_notes`, `reaper_update_midi_note` and `reaper_delete_midi_notes`
+work on the active take of the item. The `reaper_*_midi_cc` tools do the same for
+control changes such as sustain (64), modulation (1) and expression (11); pitch bend
+and other channel events are listed and can be deleted, but not created.
+
+Up to 1000 events are accepted per call and all are validated first. Events outside
+the item return OUTSIDE_ITEM. Update and delete require `expected_midi_version` from
+the latest read; MIDI_CHANGED means the list is outdated. Pitch 60 is named C4 here,
+and some instruments call the same note C3, so rely on the number. Pooled items share
+their events. Notation, text events, quantizing and recording are not covered.
+
 ## Transport
 
 Implemented: play, stop, pause, get play state, get/set edit cursor. Cursor

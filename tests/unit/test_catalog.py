@@ -31,7 +31,17 @@ EXAMPLE = {
     "unit": "db",
     "point_index": 0,
     "expected_state_version": 7,
+    "start_quarter": 0.0,
+    "end_quarter": 4.0,
+    "notes": [{"pitch": 60, "start_quarter": 0.0, "length_quarters": 1.0}],
+    "events": [{"controller": 64, "value": 127, "position_quarter": 0.0}],
+    "note_index": 0,
+    "indices": [0],
+    "expected_midi_version": "abc",
 }
+
+# Optional fields of which the tool requires one.
+ONE_OF = {("midi.position", "position_seconds")}
 
 
 class Recorder:
@@ -47,7 +57,7 @@ def arguments(spec):
     return {
         name: EXAMPLE[name]
         for name, field in spec.model.model_fields.items()
-        if field.is_required() or name == "confirm"
+        if field.is_required() or name == "confirm" or (spec.method, name) in ONE_OF
     }
 
 
