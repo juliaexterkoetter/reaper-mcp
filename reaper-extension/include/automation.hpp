@@ -56,7 +56,9 @@ struct OnlyTrackSelected {
 inline json ready_envelope(TrackEnvelope* env,bool created) {
     bool activated=false;
     for(const char* key:{"ACTIVE","VISIBLE"}) {
-        if(envelope_flag(env,key)!=json(false))continue;
+        // Creating an FX envelope alone stores no undo point; writing its flags does.
+        const auto flag=envelope_flag(env,key);
+        if(flag!=json(false) && !(created && flag==json(true)))continue;
         char on[2]="1";
         if(!GetSetEnvelopeInfo_String(env,key,on,true) || envelope_flag(env,key)!=json(true))
             throw Error("EDIT_FAILED","The envelope exists but could not be activated; inspect or Undo");

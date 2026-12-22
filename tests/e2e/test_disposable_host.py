@@ -11,6 +11,7 @@ import struct
 import subprocess
 import sys
 import time
+import wave
 from pathlib import Path
 
 import pytest
@@ -192,6 +193,27 @@ async def test_playback_is_not_interrupted(host, tabs):
     template.unlink()
 
 
+VARIANTS = """
+local t = reaper.GetTrack(p, 0)
+local fx = reaper.TrackFX_AddByName(t, "ReaComp (Cockos)", false, -1)
+local out = {}
+local function try(name, i, act)
+  reaper.Undo_BeginBlock2(p)
+  local e = reaper.GetFXEnvelope(t, fx, i, true)
+  act(e)
+  reaper.Undo_EndBlock2(p, name, -1)
+  out[#out + 1] = name .. " -> " .. tostring(reaper.Undo_CanUndo2(p))
+end
+try("chunk", 0, function(e)
+  local _, c = reaper.GetEnvelopeStateChunk(e, "", false)
+  reaper.SetEnvelopeStateChunk(e, c, false)
+end)
+try("flag", 1, function(e) reaper.GetSetEnvelopeInfo_String(e, "VISIBLE", "1", true) end)
+try("sort", 2, function(e) reaper.Envelope_SortPoints(e) end)
+return table.concat(out, ", ")
+"""
+
+
 @pytest.mark.parametrize("where", ["visible", "hidden"])
 async def test_every_edit_is_one_named_undo_step(host, tabs, where):
     """An edit REAPER does not record would make Undo revert the user's previous work."""
@@ -307,6 +329,7 @@ async def test_every_edit_is_one_named_undo_step(host, tabs, where):
         )
         await edit(f"reaper_delete_{kind}", f"{kind}s.delete", **guid, confirm=True)
     await edit("reaper_delete_track", "tracks.delete", **on, confirm=True)
+    print(host(lua + VARIANTS))
     assert missing == []
 
 
@@ -479,6 +502,21 @@ WAV_16 = 'reaper.GetSetProjectInfo_String(p, "RENDER_FORMAT", "ZXZhdxAAAQ==", tr
 async def test_render_hidden_project_and_measure_it(host, tabs):
     first, second = tabs
     host(SELECT + 'local p = tab("second")\n' + WAV_16)
+    track = await new_track(second, "Audible")
+    await call("reaper_add_fx", project_id=second, track=track, plugin="VSTi: ReaSynth (Cockos)")
+    item = await call(
+        "reaper_create_midi_item",
+        project_id=second,
+        track=track,
+        start_quarter=0.0,
+        end_quarter=12.0,
+    )
+    await call(
+        "reaper_add_midi_notes",
+        project_id=second,
+        item=item["guid"],
+        notes=[note(3.0, 6.0, 69, velocity=110)],
+    )
     job = await call("reaper_render_project", project_id=second, confirm=True)
     status = await finished("reaper_get_render_status", second)
     print("Render:", status)
@@ -488,11 +526,18 @@ async def test_render_hidden_project_and_measure_it(host, tabs):
     data = Path(status["target"]).read_bytes()
     assert data[:4] in (b"RIFF", b"RF64") and struct.unpack_from("<H", data, 22)[0] == 2
 
+    with wave.open(status["target"]) as audio:
+        rate, frames = audio.getframerate(), audio.readframes(audio.getnframes())
+    samples = struct.unpack(f"<{len(frames) // 2}h", frames)
+    onset = next(i for i, sample in enumerate(samples) if abs(sample) > 30) / 2 / rate
+    assert onset == pytest.approx(2.0, abs=0.02)  # Quarter 3 at 90 BPM, not at 120
+
     await fails("NO_RENDER_OUTPUT", "reaper_analyze_loudness", project_id=first)
     await call("reaper_analyze_loudness", project_id=second)
     result = await finished("reaper_get_loudness_analysis", second)
     print("Loudness:", result)
     assert result["state"] == "completed"
+    assert -60 < result["measurements"]["integrated_lufs"] < 0
 
 
 async def test_cancel_a_long_render(host, tabs):
