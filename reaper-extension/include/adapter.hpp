@@ -107,6 +107,11 @@ struct Operation {
     std::function<json(const json&)> run;
 };
 inline std::map<std::string,Operation> operations;
+// Set only while the blocking render action runs; see render_monitor.hpp.
+inline bool render_active = false;
+inline bool allowed_during_render(const std::string& method) {
+    return method=="render.status" || method=="render.cancel";
+}
 inline void add_project_operations() {
     operations["project.get"] = {"read",false,[](const json&) {
         refresh_projects();
@@ -152,6 +157,8 @@ inline json dispatch(const std::string& method,const json& p,const std::string& 
     }
     auto it=operations.find(method);
     if (it==operations.end()) throw Error("METHOD_NOT_FOUND", "Unknown method");
+    if (render_active && !allowed_during_render(method))
+        throw Error("RENDER_ACTIVE", "REAPER is rendering; only status and cancel are available");
     auto& op=it->second;
     if (policy=="read-only" && op.access!="read") throw Error("PERMISSION_DENIED", "Extension is read-only");
     if ((op.access=="destructive" || op.access=="render") && policy!="full-control" && !p.value("confirm",false))

@@ -59,7 +59,7 @@ Use the supplied test project or a disposable copy for initial acceptance.
 | FX | Discover installed plugins; add/remove/bypass; normalized parameters | Top-level normal track FX; plugin-dependent behavior |
 | Markers/regions | List/create/update/delete by persistent GUID | Requires modern REAPER API baseline |
 | Automation | Read envelopes; volume/pan base-point creation/update; point deletion | Existing envelopes only; no automation-item pools |
-| Render | Settings and isolated queued master-mix output | Experimental; nonempty output is not audio validation |
+| Render | Settings, isolated queued master-mix output, progress and cancel request | Experimental; progress is an estimate; nonempty output is not audio validation |
 | Environment | Versions, sample rates, resource paths, FX chains/templates discovery | Discovery only; preset application planned |
 | Administration | Install/uninstall, doctor/status/version/logs, official Codex registration | `update` points to releases; no unattended updater |
 

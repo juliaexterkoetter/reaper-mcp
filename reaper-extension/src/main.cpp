@@ -42,6 +42,9 @@ extern "C" REAPER_PLUGIN_DLL_EXPORT int REAPER_PLUGIN_ENTRYPOINT(
         rmcp::add_automation_operations();
         rmcp::add_render_operations();
         rmcp::add_environment_operations();
+        rmcp::render_service = [] {
+            try { bridge.tick(); } catch (...) { bridge.stop(); }
+        };
         bridge.dispatch = [](const std::string& m,const rmcp::json& p) { return rmcp::dispatch(m,p,bridge.policy); };
         bridge.start(std::filesystem::u8path(GetResourcePath()) / "ReaperMCP");
         host = info;

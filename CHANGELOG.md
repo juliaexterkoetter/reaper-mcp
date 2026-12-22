@@ -10,6 +10,9 @@
   and existing files.
 - Restore the original render sample rate after the host action resolves an
   automatic rate, including failure paths; extend native isolation regressions.
+- Report render progress (elapsed time, bytes, estimated WAV percentage) and add
+  `reaper_cancel_render`. During a render the bridge answers only these two
+  operations. Fixture-tested; real render-window behavior awaits acceptance.
 - Document limited local real-host validation without changing alpha status or
   claiming general plugin, audio-quality or clean-machine installer acceptance.
 

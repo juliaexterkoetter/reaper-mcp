@@ -12,6 +12,10 @@ class Render(ConfirmParams):
     output_directory: str | None = Field(default=None, max_length=32700)
 
 
+class Cancel(ProjectParams):
+    job_id: str = Field(min_length=1, max_length=256, description="From render start or status")
+
+
 SPECS = [
     Spec(
         "reaper_get_render_settings",
@@ -39,6 +43,15 @@ SPECS = [
         "render.status",
         ProjectParams,
         "read",
-        "Inspect the last render job. Status reads may time out while rendering; retry later.",
+        "Inspect the last render job, with elapsed time, bytes written and an estimated percentage "
+        "while it runs. Reads may still time out while REAPER is busy; retry later.",
+    ),
+    Spec(
+        "reaper_cancel_render",
+        "render.cancel",
+        Cancel,
+        "write",
+        "Ask REAPER to cancel the current render job. Read the status afterwards; a partial file "
+        "may remain and is never deleted.",
     ),
 ]
