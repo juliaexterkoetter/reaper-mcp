@@ -7,7 +7,7 @@ native extension and authenticated local bridge; projects/tracks/items/takes/
 transport/FX; markers/regions; existing-envelope points; experimental render;
 environment discovery; installer; official Codex registration and doctor;
 Python/native/frozen/Setup CI; standalone Windows packaging and release workflow.
-The tool catalog currently contains 67 tools, including process health/version.
+The tool catalog currently contains 69 tools, including process health/version.
 See MCP_TOOLS.md for exact behavior rather than inferring support from area names.
 
 ## Stable-release gate
@@ -25,7 +25,7 @@ gate is met; native compilation and fixture tests alone are insufficient.
 - Envelope creation, generic parameter-unit handling and automation-item pools.
 - Wider render modes, audio-result verification and
   localization beyond the conservatively checked built-in render action.
-- LUFS/true-peak/spectrum/silence analysis and opt-in semantic mixing workflows.
+- Spectrum/silence analysis, analysis of non-WAV or surround audio and opt-in semantic mixing workflows.
 - Video after audio workflows are validated.
 - macOS/Linux/native ARM, explicit multiple REAPER-instance selection.
 - Signed releases and a verified automatic updater; `update` currently provides

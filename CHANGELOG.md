@@ -13,6 +13,9 @@
 - Report render progress (elapsed time, bytes, estimated WAV percentage) and add
   `reaper_cancel_render`. During a render the bridge answers only these two
   operations. Fixture-tested; real render-window behavior awaits acceptance.
+- Add `reaper_analyze_loudness` and `reaper_get_loudness_analysis`: LUFS, loudness
+  range, sample peak and true peak of mono/stereo WAV files, tested with
+  EBU-style signals. Analysis runs in slices without blocking REAPER.
 - Document limited local real-host validation without changing alpha status or
   claiming general plugin, audio-quality or clean-machine installer acceptance.
 

@@ -22,6 +22,9 @@ REAPER; render requires separate treatment and must not pretend to be async.
 While the render action pumps window messages, a thread timer on that same main
 thread serves only render status and cancel; see ADR 10.
 
+Loudness analysis reads a WAV file in short slices of that same timer. It uses
+no REAPER API and no worker thread; see ADR 11.
+
 ## Official sources consulted (2026-09-17)
 
 - https://developers.openai.com/codex/mcp — stdio and official CLI registration.

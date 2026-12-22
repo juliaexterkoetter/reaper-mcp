@@ -8,6 +8,7 @@ from reaper_mcp import PROTOCOL_VERSION, __version__
 from reaper_mcp.bridge.client import BridgeClient
 from reaper_mcp.bridge.errors import BridgeError
 from reaper_mcp.config import BridgeConfig, Policy, resource_dir
+from reaper_mcp.tools.analysis import SPECS as ANALYSIS_SPECS
 from reaper_mcp.tools.automation import SPECS as AUTOMATION_SPECS
 from reaper_mcp.tools.common import Bridge, register
 from reaper_mcp.tools.environment import SPECS as ENVIRONMENT_SPECS
@@ -30,6 +31,7 @@ SPECS = (
     + MARKER_SPECS
     + AUTOMATION_SPECS
     + RENDER_SPECS
+    + ANALYSIS_SPECS
     + ENVIRONMENT_SPECS
 )
 
