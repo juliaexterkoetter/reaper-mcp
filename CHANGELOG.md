@@ -23,6 +23,9 @@
   different tabs. IDs now expire when a tab shows another file, and render and
   loudness results are kept per project. Fixture-tested; real-host acceptance is
   outstanding.
+- Add MIDI items, notes and control changes in quarter-note positions, with version
+  checks before update or deletion, and `reaper_get_musical_position`.
+  Fixture-tested; real-host acceptance is outstanding.
 - Document limited local real-host validation without changing alpha status or
   claiming general plugin, audio-quality or clean-machine installer acceptance.
 

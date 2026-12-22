@@ -5,6 +5,7 @@
 #include "tracks.hpp"
 #include "items.hpp"
 #include "takes.hpp"
+#include "midi.hpp"
 #include "transport.hpp"
 #include "fx.hpp"
 #include "markers.hpp"
@@ -37,6 +38,7 @@ extern "C" REAPER_PLUGIN_DLL_EXPORT int REAPER_PLUGIN_ENTRYPOINT(
         rmcp::add_track_operations();
         rmcp::add_item_operations();
         rmcp::add_take_operations();
+        rmcp::add_midi_operations();
         rmcp::add_transport_operations();
         rmcp::add_fx_operations();
         rmcp::add_marker_operations();

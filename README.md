@@ -55,6 +55,7 @@ Use the supplied test project or a disposable copy for initial acceptance.
 | Projects | Work in any open tab, including two sessions in different tabs; save, Save As, native Undo/Redo | Save As needs an existing local directory and does not copy media |
 | Tracks | List/get/create/delete/rename; dB, pan %, mute, solo | Normal tracks; use GUIDs for duplicate names |
 | Items and takes | List/get/split/move/trim/delete, gain/fades; inspect takes | Locked items rejected; source files never deleted |
+| MIDI | Create items; list, add, update and delete notes and control changes; convert bars, beats and seconds | Active take; no recording, quantizing or notation |
 | Transport | Play/stop/pause, state and edit cursor | Read-only policy blocks changes |
 | FX | Discover installed plugins; add/remove/bypass; normalized parameters | Top-level normal track FX; plugin-dependent behavior |
 | Markers/regions | List/create/update/delete by persistent GUID | Requires modern REAPER API baseline |
