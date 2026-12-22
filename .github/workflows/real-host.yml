@@ -35,6 +35,13 @@ jobs:
           Get-ChildItem $env:HOST | Select-Object Name, Length
       - run: python scripts/real_host.py prepare "$env:HOST" --extension build/extension/Release/reaper_mcp.dll
       - run: python scripts/real_host.py start "$env:HOST"
+      - name: Exercise the tools
+        env:
+          REAPER_MCP_DISPOSABLE_HOST: ${{ env.HOST }}
+        run: pytest tests/e2e/test_disposable_host.py -v -s --tb=short -p no:cacheprovider
+      - name: Open windows
+        if: always()
+        run: python scripts/real_host.py windows "$env:HOST"
       - name: Screenshot
         if: always()
         shell: pwsh

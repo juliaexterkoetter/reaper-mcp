@@ -79,6 +79,20 @@ def windows(pid: int) -> list[str]:
     return found
 
 
+def decline_audio_setup(pid: int) -> None:
+    """Answer No to one known first-run question; every other dialog stays visible."""
+    if sys.platform != "win32":
+        return
+    user32 = ctypes.windll.user32
+    find = user32.FindWindowExW
+    find.restype = ctypes.c_void_p
+    for title in windows(pid):
+        if "You have not yet selected an audio device" not in title:
+            continue
+        dialog = find(None, None, "#32770", "REAPER")
+        user32.PostMessageW(ctypes.c_void_p(dialog), 0x0111, 7, 0)  # WM_COMMAND, IDNO
+
+
 def start(folder: Path) -> None:
     command = [str(folder / "reaper.exe"), "-newinst", "-nosplash", "-ignoreerrors"]
     process = subprocess.Popen([*command, str(folder / "projects" / "first.rpp")], cwd=folder)
@@ -94,6 +108,7 @@ def start(folder: Path) -> None:
             break
         except BridgeError as error:
             last = error
+            decline_audio_setup(process.pid)
             time.sleep(1)
     else:
         print("\n".join(windows(process.pid)))
