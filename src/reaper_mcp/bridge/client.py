@@ -12,11 +12,29 @@ from reaper_mcp.bridge.errors import BridgeError
 from reaper_mcp.bridge.protocol import MAX_FRAME, Discovery, decode_response, encode_request
 from reaper_mcp.config import BridgeConfig, resource_dir
 
+# These can load plugins with large sample libraries or write big files. The client
+# waits longer for them, but stays under the 60 seconds common to MCP clients.
+SLOW_METHODS = frozenset(
+    {
+        "fx.add",
+        "fx.add_chain",
+        "fx.set_preset",
+        "tracks.insert_template",
+        "project.save",
+        "project.save_as",
+        "project.undo",
+        "project.redo",
+    }
+)
+
 
 class BridgeClient:
-    def __init__(self, resource: Path | None = None, timeout: float = 5.0) -> None:
+    def __init__(
+        self, resource: Path | None = None, timeout: float = 5.0, slow_timeout: float = 50.0
+    ) -> None:
         self.resource = resource
         self.timeout = timeout
+        self.slow_timeout = slow_timeout
 
     def settings(self) -> tuple[Discovery, BridgeConfig]:
         root = (self.resource or resource_dir()) / "ReaperMCP"
@@ -39,7 +57,9 @@ class BridgeClient:
         request_id = str(uuid4())
         writer = None
         try:
-            async with asyncio.timeout(self.timeout):
+            async with asyncio.timeout(
+                self.slow_timeout if method in SLOW_METHODS else self.timeout
+            ):
                 reader, writer = await asyncio.open_connection(
                     "127.0.0.1", discovery.port, limit=MAX_FRAME
                 )

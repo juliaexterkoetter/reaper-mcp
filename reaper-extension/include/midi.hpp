@@ -28,6 +28,10 @@ inline double take_quarter(ReaProject* proj,MediaItem_Take* take,double ppq) {
 inline double take_ppq(ReaProject* proj,MediaItem_Take* take,double quarter) {
     return std::round(MIDI_GetPPQPosFromProjTime(take,TimeMap2_QNToTime(proj,quarter)));
 }
+// Sources with few ticks per quarter could otherwise turn a short note into nothing.
+inline double note_end(ReaProject* proj,MediaItem_Take* take,double start_ppq,double quarter) {
+    return std::max(start_ppq+1,take_ppq(proj,take,quarter));
+}
 inline MidiCounts midi_counts(MediaItem_Take* take) {
     MidiCounts n;MIDI_CountEvts(take,&n.notes,&n.cc,&n.other);return n;
 }
@@ -107,8 +111,10 @@ inline json add_midi_notes(const json& p) {
             n.contains("channel")?integer(n,"channel",1,16):1});
     }
     auto* proj=project(p);const int before=midi_counts(take).notes;const bool no_sort=true;bool ok=true;
-    for(const auto& n:valid)ok=MIDI_InsertNote(take,false,false,take_ppq(proj,take,n.start),
-        take_ppq(proj,take,n.end),n.channel-1,n.pitch,n.velocity,&no_sort) && ok;
+    for(const auto& n:valid) {
+        const double from=take_ppq(proj,take,n.start);
+        ok=MIDI_InsertNote(take,false,false,from,note_end(proj,take,from,n.end),n.channel-1,n.pitch,n.velocity,&no_sort) && ok;
+    }
     commit_midi(item(p),take);
     auto result=midi_result(take);const int added=result.at("note_count").get<int>()-before;
     if(!ok || added!=static_cast<int>(valid.size()))throw Error("EDIT_FAILED","REAPER did not add every note; inspect or Undo");
@@ -127,7 +133,7 @@ inline json update_midi_note(const json& p) {
         const double start=given("start_quarter")?number(p,"start_quarter",0,max_quarter):old.at("start_quarter").get<double>();
         const double end=start+(given("length_quarters")?number(p,"length_quarters",1.0/256,max_quarter):old.at("length_quarters").get<double>());
         ItemRange(p).require(start,end);
-        from=take_ppq(project(p),take,start);to=take_ppq(project(p),take,end);
+        from=take_ppq(project(p),take,start);to=note_end(project(p),take,from,end);
     }
     const bool no_sort=true;
     const bool ok=MIDI_SetNote(take,index,nullptr,nullptr,moved?&from:nullptr,moved?&to:nullptr,nullptr,

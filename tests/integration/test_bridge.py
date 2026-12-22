@@ -69,11 +69,19 @@ async def test_timeout_does_not_retry(tmp_path):
 
     server = await asyncio.start_server(hang, "127.0.0.1", 0)
     async with server:
-        client = BridgeClient(tmp_path, timeout=0.02)
+        # Long enough for a busy machine to accept the connection first.
+        client = BridgeClient(tmp_path, timeout=0.5)
         endpoint = Discovery(protocol_version=1, port=server.sockets[0].getsockname()[1], pid=1)
         with pytest.raises(BridgeError, match="BRIDGE_TIMEOUT"):
             await client._request("tracks.delete", {}, endpoint, BridgeConfig(token="a" * 64))
         assert len(connected) == 1
+        # Loading a sampler gets its own, longer limit.
+        client = BridgeClient(tmp_path, timeout=0.5, slow_timeout=1.5)
+        started = asyncio.get_running_loop().time()
+        with pytest.raises(BridgeError, match="BRIDGE_TIMEOUT"):
+            await client._request("fx.add", {}, endpoint, BridgeConfig(token="a" * 64))
+        assert asyncio.get_running_loop().time() - started >= 1.2
+        assert len(connected) == 2
     for writer in handlers:
         writer.close()
         await writer.wait_closed()

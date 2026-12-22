@@ -23,6 +23,7 @@ those if necessary. Never share `ReaperMCP/config.json`, which contains the toke
 | MIDI_CHANGED | The MIDI was edited after it was read. List it again and use the new midi_version. |
 | ACTIVE_PROJECT_BUSY | The visible project is playing or recording. Stop it before rendering or creating a track envelope in another tab. |
 | AMBIGUOUS_TRACK | Read tracks and use the specific GUID, not the duplicated name. |
+| INTERNAL_ERROR | Something unexpected failed inside REAPER. Inspect state before trying again: an edit may already have started. |
 | BRIDGE_TIMEOUT | An edit may already have happened. Inspect state or use Undo; never automatically repeat an edit. Native rendering can block status temporarily. |
 | UNSUPPORTED_CAPABILITY | The running DLL does not expose that method. Check versions and restart REAPER after upgrades. |
 

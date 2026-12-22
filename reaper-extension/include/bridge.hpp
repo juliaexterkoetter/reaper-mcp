@@ -16,6 +16,11 @@ struct Error : std::runtime_error {
     Error(std::string c, std::string m) : std::runtime_error(m), code(std::move(c)) {}
 };
 constexpr size_t max_frame = 1024 * 1024;
+// Host text is not always valid UTF-8: plugins and preset files can use the system code
+// page. A replacement character is better than losing the whole answer.
+inline std::string encode(const json& value) {
+    return value.dump(-1, ' ', false, json::error_handler_t::replace)+"\n";
+}
 class Bridge {
     struct Peer {
         SOCKET socket;
@@ -29,6 +34,7 @@ class Bridge {
     std::filesystem::path discovery;
     std::string token;
     bool winsock = false;
+    std::chrono::steady_clock::time_point last_tick{};
 public:
     std::string policy;
     std::function<json(const std::string&, const json&)> dispatch;
@@ -70,6 +76,10 @@ public:
         winsock = true;
         listener = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
         if (listener == INVALID_SOCKET) throw Error("NETWORK_ERROR", "socket failed");
+        // Without this, Windows lets another process share the port and read requests.
+        BOOL exclusive = TRUE;
+        if (setsockopt(listener, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, reinterpret_cast<char*>(&exclusive), sizeof(exclusive)))
+            throw Error("NETWORK_ERROR", "exclusive port failed");
         u_long nonblocking = 1;
         if (ioctlsocket(listener, FIONBIO, &nonblocking)) throw Error("NETWORK_ERROR", "nonblocking failed");
         sockaddr_in addr{};
@@ -89,6 +99,10 @@ public:
         if (!out) throw Error("DISCOVERY_ERROR", "Cannot write discovery");
         std::filesystem::rename(temp, discovery);
     }
+    static std::string failure(const json& id, int number, const std::string& code, const char* message) {
+        return encode(json{{"jsonrpc","2.0"},{"id",id},{"error",{{"code",number},
+            {"message",message},{"data",{{"code",code}}}}}});
+    }
     std::string respond(const std::string& input) {
         json id = nullptr;
         try {
@@ -105,19 +119,26 @@ public:
             if (req.value("auth", "") != token) throw Error("PERMISSION_DENIED", "Authentication failed");
             const auto method = req.at("method").get<std::string>();
             auto result = dispatch(method, req["params"]);
-            auto response = json{{"jsonrpc","2.0"},{"id",id},{"result",result}}.dump() + "\n";
+            auto response = encode(json{{"jsonrpc","2.0"},{"id",id},{"result",result}});
             if (response.size() > max_frame) throw Error("RESPONSE_TOO_LARGE", "Narrow the query");
             return response;
         } catch (const Error& e) {
-            return json{{"jsonrpc","2.0"},{"id",id},{"error",{{"code",-32000},
-                {"message",e.what()},{"data",{{"code",e.code}}}}}}.dump()+"\n";
+            return failure(id, -32000, e.code, e.what());
+        } catch (const json::exception&) {
+            return failure(id, -32602, "INVALID_PARAMETER", "Invalid request or parameters");
         } catch (...) {
-            return json{{"jsonrpc","2.0"},{"id",id},{"error",{{"code",-32602},
-                {"message","Invalid request or parameters"},{"data",{{"code","INVALID_PARAMETER"}}}}}}.dump()+"\n";
+            // Not the caller's mistake, and an edit may already have started.
+            return failure(id, -32603, "INTERNAL_ERROR", "Unexpected failure; inspect state before trying again");
         }
     }
     void tick() {
         if (listener == INVALID_SOCKET) return;
+        // Loading a sampler can block the host for many seconds. That time is the host's,
+        // so it must not expire requests that were waiting meanwhile.
+        const auto now = std::chrono::steady_clock::now();
+        if (last_tick != std::chrono::steady_clock::time_point{} && now-last_tick > std::chrono::milliseconds(500))
+            for (auto& p : peers) p.start += now-last_tick;
+        last_tick = now;
         // Work bounded to 8 connections and 64 KiB per connection per timer tick.
         if (peers.size() < 8) {
             SOCKET s = accept(listener, nullptr, nullptr);
@@ -128,7 +149,7 @@ public:
             }
         }
         for (auto it = peers.begin(); it != peers.end();) {
-            bool close = std::chrono::steady_clock::now()-it->start > std::chrono::seconds(2);
+            bool close = now-it->start > std::chrono::seconds(2);
             if (!close && it->output.empty()) {
                 char buf[65536];
                 int n = recv(it->socket, buf, sizeof(buf), 0);
