@@ -100,6 +100,21 @@ disable both set REAPER's enabled flag to false. Top-level normal track FX only:
 input/master/take FX and nested container children are planned. Plugin loading
 can invoke plugin UI and depends on third-party plugin stability.
 
+## Presets, FX chains and track templates
+
+A sampler such as Kontakt cannot be told to open an instrument file through REAPER's
+API. Save it once in REAPER with the instrument loaded, then load it from here:
+
+- `reaper_list_fx_presets` and `reaper_set_fx_preset` read and apply REAPER presets of
+  an FX already on the track. User preset names are listed; factory presets may only
+  be reachable by index.
+- `reaper_add_fx_chain` adds a saved `.RfxChain` to a track.
+- `reaper_insert_track_template` inserts the tracks of a saved `.RTrackTemplate`.
+
+Use the relative names given by `reaper_list_resource_presets`; other paths are
+refused. The result lists what was really added. Large instruments may exceed the
+client timeout and still finish: list tracks or FX before deciding anything.
+
 ## Markers and regions
 
 List/create/update/delete are implemented using persistent GUIDs and the modern
@@ -196,6 +211,6 @@ location, device sample rate (the native driver's text), and an explicitly
 configured project sample rate when present. Query plugins separately with
 `reaper_list_available_fx` to avoid returning every installed plugin each time.
 `reaper_list_resource_presets` discovers FX-chain and track-template files,
-with bounded traversal and no junction/symlink traversal. It does not load them.
-Render-preset enumeration/application and plugin-preset navigation are planned;
+with bounded traversal and no junction/symlink traversal; see the preset tools to
+load them. Render-preset enumeration/application is planned;
 unsupported data is labelled, never fabricated.

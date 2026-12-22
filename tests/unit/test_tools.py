@@ -152,3 +152,14 @@ async def test_musical_position_needs_exactly_one_unit(extra):
             "reaper_get_musical_position", {"params": {"project_id": "1", **extra}}
         )
     assert not bridge.calls
+
+
+@pytest.mark.parametrize("template", ["C:/song.rpp", "piano.RfxChain", ""])
+async def test_only_track_templates_can_be_inserted(template):
+    bridge = RecordingBridge()
+    with pytest.raises(ToolError):
+        await create_server(bridge).call_tool(
+            "reaper_insert_track_template",
+            {"params": {"project_id": "1", "template": template}},
+        )
+    assert not bridge.calls

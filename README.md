@@ -58,11 +58,12 @@ Use the supplied test project or a disposable copy for initial acceptance.
 | MIDI | Create items; list, add, update and delete notes and control changes; convert bars, beats and seconds | Active take; no recording, quantizing or notation |
 | Transport | Play/stop/pause, state and edit cursor | Read-only policy blocks changes |
 | FX | Discover installed plugins; add/remove/bypass; normalized parameters | Top-level normal track FX; plugin-dependent behavior |
+| Instruments | Apply FX presets, FX chains and track templates saved in REAPER, including loaded samplers | Cannot open an instrument file directly inside a plugin |
 | Markers/regions | List/create/update/delete by persistent GUID | Requires modern REAPER API baseline |
 | Automation | Read envelopes; create volume/pan and FX parameter envelopes; volume/pan point creation/update; point deletion | FX envelope points are read-only; no automation-item pools |
 | Render | Settings, isolated queued master-mix output, progress and cancel request | Experimental; progress is an estimate; nonempty output is not audio validation |
 | Loudness | LUFS, loudness range, sample peak and true peak of a WAV or the last render | Mono/stereo uncompressed WAV only; measures, never changes audio |
-| Environment | Versions, sample rates, resource paths, FX chains/templates discovery | Discovery only; preset application planned |
+| Environment | Versions, sample rates, resource paths, FX chains/templates discovery | Render-preset application planned |
 | Administration | Install/uninstall, doctor/status/version/logs, official Codex registration | `update` points to releases; no unattended updater |
 
 Semantic mixing, spectrum/silence analysis, video, Linux/macOS/ARM runtime support,
