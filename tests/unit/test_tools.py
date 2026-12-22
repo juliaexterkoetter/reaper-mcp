@@ -80,3 +80,21 @@ async def test_item_trim_requires_approval():
             },
         )
     assert not bridge.calls
+
+
+async def test_save_as_defaults_to_no_overwrite():
+    bridge = RecordingBridge()
+    params = {"project_id": "1", "path": "C:/Músicas/Cópia.RPP", "confirm": True}
+    await create_server(bridge).call_tool("reaper_save_project_as", {"params": params})
+    assert bridge.calls == [("project.save_as", {**params, "overwrite": False})]
+
+
+@pytest.mark.parametrize("path", ["C:/music/song.wav", "C:/music/song", "", ".rpp"])
+async def test_save_as_rejects_non_project_paths(path):
+    bridge = RecordingBridge()
+    with pytest.raises(ToolError):
+        await create_server(bridge).call_tool(
+            "reaper_save_project_as",
+            {"params": {"project_id": "1", "path": path, "confirm": True}},
+        )
+    assert not bridge.calls

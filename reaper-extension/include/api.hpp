@@ -9,6 +9,7 @@
 #define REAPERAPI_WANT_CountTracks
 #define REAPERAPI_WANT_IsProjectDirty
 #define REAPERAPI_WANT_Main_SaveProject
+#define REAPERAPI_WANT_Main_SaveProjectEx
 #define REAPERAPI_WANT_Undo_DoUndo2
 #define REAPERAPI_WANT_Undo_DoRedo2
 #define REAPERAPI_WANT_Undo_CanUndo2

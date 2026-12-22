@@ -7,7 +7,7 @@ native extension and authenticated local bridge; projects/tracks/items/takes/
 transport/FX; markers/regions; existing-envelope points; experimental render;
 environment discovery; installer; official Codex registration and doctor;
 Python/native/frozen/Setup CI; standalone Windows packaging and release workflow.
-The tool catalog currently contains 65 tools, including process health/version.
+The tool catalog currently contains 66 tools, including process health/version.
 See MCP_TOOLS.md for exact behavior rather than inferring support from area names.
 
 ## Stable-release gate
@@ -20,7 +20,6 @@ gate is met; native compilation and fixture tests alone are insufficient.
 
 ## Planned
 
-- Save As with explicit overwrite/path policy.
 - FX-chain/track-template application, plugin/render presets, master/input/take FX
   and nested FX containers.
 - Envelope creation, generic parameter-unit handling and automation-item pools.

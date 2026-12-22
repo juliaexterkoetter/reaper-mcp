@@ -1,4 +1,19 @@
+from pydantic import Field
+
 from reaper_mcp.tools.common import ConfirmParams, Params, Spec
+
+
+class SaveAs(ConfirmParams):
+    path: str = Field(
+        min_length=5,
+        max_length=32700,
+        pattern=r"(?i)\.rpp$",
+        description="Absolute local .rpp path; its directory must already exist",
+    )
+    overwrite: bool = Field(
+        default=False, description="Replace an existing file, only after explicit user approval"
+    )
+
 
 SPECS = [
     Spec(
@@ -21,6 +36,14 @@ SPECS = [
         ConfirmParams,
         "destructive",
         "Save the existing project file. Requires confirmation; unsaved projects are rejected.",
+    ),
+    Spec(
+        "reaper_save_project_as",
+        "project.save_as",
+        SaveAs,
+        "destructive",
+        "Save the active project to a new .rpp file and keep working on that file. Requires "
+        "confirmation; existing files are refused unless overwrite=true. Media is not copied.",
     ),
     Spec(
         "reaper_undo",

@@ -1,6 +1,7 @@
 #pragma once
 #include "api.hpp"
 #include "bridge.hpp"
+#include "paths.hpp"
 #include <map>
 #include <set>
 #include <cmath>
@@ -51,6 +52,55 @@ inline json project_info(ReaProject* proj, int index) {
         {"track_count",CountTracks(proj)},{"state_version",GetProjectStateChangeCount(proj)},
         {"dirty",IsProjectDirty(proj)!=0}};
 }
+inline std::filesystem::path project_path(int index) {
+    char path[32768]{};
+    EnumProjects(index,path,sizeof(path));
+    return std::filesystem::u8path(path);
+}
+inline json save_project_as(const json& p) {
+    auto* proj=project(p);
+    if(p.contains("overwrite") && !p.at("overwrite").is_boolean())
+        throw Error("INVALID_PARAMETER","overwrite must be a boolean");
+    const bool overwrite=p.value("overwrite",false);
+    auto target=std::filesystem::u8path(text(p,"path",32700));
+    require_local(target,"Save As needs an absolute path on a local drive");
+    target=target.lexically_normal();
+    require_plain_filename(target);
+    if(!has_extension(target,".rpp"))throw Error("INVALID_PATH","Project files must use the .rpp extension");
+    std::error_code ec;
+    auto parent=std::filesystem::canonical(target.parent_path(),ec);
+    if(ec || !std::filesystem::is_directory(parent))
+        throw Error("DIRECTORY_NOT_FOUND","The destination directory must already exist");
+    require_local(parent,"The resolved destination must remain on a local drive");
+    target=parent/target.filename();
+    for(int i=0;auto* open=EnumProjects(i,nullptr,0);++i){
+        auto path=project_path(i);
+        if(path.empty() || !same_file(path,target))continue;
+        if(open==proj)throw Error("SAME_PROJECT_FILE","This is already the project file; use the save tool");
+        throw Error("PROJECT_FILE_IN_USE","Another open project tab uses that file");
+    }
+    auto status=std::filesystem::symlink_status(target,ec);
+    const bool existed=std::filesystem::exists(status);
+    if(!existed && status.type()!=std::filesystem::file_type::not_found)
+        throw Error("INVALID_PATH","Cannot inspect the destination");
+    if(existed && !std::filesystem::is_regular_file(status))
+        throw Error("INVALID_PATH","The destination exists and is not a regular file");
+    if(existed && !overwrite)
+        throw Error("OUTPUT_EXISTS","The file already exists; ask the user before passing overwrite=true");
+    std::filesystem::file_time_type before{};
+    if(existed)before=std::filesystem::last_write_time(target);
+    // 8 = make this the file name of the project, as the Save As dialog does.
+    Main_SaveProjectEx(proj,target.u8string().c_str(),8);
+    char header[17]{};
+    {std::ifstream file(target,std::ios::binary);file.read(header,16);}
+    if(std::string(header)!="<REAPER_PROJECT " ||
+        (existed && std::filesystem::last_write_time(target)==before))
+        throw Error("SAVE_FAILED","REAPER did not write the project; inspect the destination");
+    if(!same_file(project_path(-1),target))
+        throw Error("SAVE_INCOMPLETE","The file was written but REAPER still uses the previous project path");
+    return {{"saved",true},{"path",target.u8string()},{"overwritten",existed},
+        {"dirty",IsProjectDirty(proj)!=0},{"media_copied",false}};
+}
 struct Operation {
     std::string access;
     bool undo;
@@ -77,6 +127,7 @@ inline void add_project_operations() {
         if (IsProjectDirty(proj)) throw Error("SAVE_FAILED", "REAPER still reports unsaved changes");
         return json{{"saved",true}};
     }};
+    operations["project.save_as"] = {"destructive",false,save_project_as};
     operations["project.undo"] = {"destructive",false,[](const json& p) {
         auto* proj=project(p);
         if (!Undo_CanUndo2(proj)) throw Error("NOTHING_TO_UNDO", "Undo history is empty");
