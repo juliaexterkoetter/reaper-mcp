@@ -132,6 +132,27 @@ observed, not that content/quality was verified; cancellation may leave a partia
 file. Audition output. Jobs are session-local. Rendering/preset UX needs real
 REAPER acceptance testing. Preset application remains planned.
 
+## Loudness analysis
+
+`reaper_analyze_loudness` starts a measurement and
+`reaper_get_loudness_analysis` returns its progress, then its result. Omit
+`path` to measure the last render that ended as `output-produced`, or pass an
+absolute local `.wav` path. Nothing in the project or file is changed, so both
+tools work under the read-only policy.
+
+Results: `integrated_lufs`, `loudness_range_lu`, `max_momentary_lufs`,
+`max_short_term_lufs`, `sample_peak_dbfs` and `true_peak_dbtp`. The method is
+ITU-R BS.1770 with the EBU Tech 3341/3342 windows and gates. True peak uses 4x
+oversampling below 96 kHz, 2x below 192 kHz and none above; `oversampling` states
+which. A null means the value does not exist, as for silence or a file shorter
+than the window (400 ms for integrated/momentary, 3 s for short-term and range).
+
+A mono file is measured as one channel, about 3 LU lower than the same signal on
+two channels. Supported: mono/stereo RIFF or RF64 WAV, PCM 16/24/32 bits or float
+32/64 bits, up to 6 hours. MP3, FLAC, surround, truncated files and invalid
+samples are refused. Work is split into slices of about 10 ms per timer tick;
+it pauses while REAPER renders. One analysis runs at a time.
+
 ## Environment
 
 `reaper_get_environment` reports versions, the active project, REAPER resource

@@ -24,6 +24,13 @@ Dependency versions are constrained, and resolved release build dependencies
 are attached alongside SHA-256 checksums. Real host compatibility is limited to
 the documented x64 REAPER API baseline until acceptance testing expands it.
 
+Loudness tests synthesize signals modelled on EBU Tech 3341 cases 1 and 3, Tech
+3342 case 1 and a 45-degree quarter-rate tone for true peak. They are generated
+in the test, not the official EBU files. During development, three synthetic
+programmes (44.1, 48 and 96 kHz) were also compared with FFmpeg `ebur128`:
+integrated loudness and range agreed within 0.1 LU and true peak within 0.2 dB.
+This is agreement with a reference tool, not a compliance certification.
+
 ## Local real-host validation — 2026-11-16
 
 Environment: Windows x64, REAPER 7.84/x64, development Python MCP server and a

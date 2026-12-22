@@ -40,6 +40,10 @@ the render window closes and the final state is `cancelled`. Record a timeout or
 CANCEL_UNAVAILABLE as a limitation of that REAPER version, not as a pass.
 A nonempty file is not evidence that rendering completed without cancellation.
 
+Loudness acceptance: after a finished render, ask for its LUFS and true peak and
+compare them with REAPER's own render statistics. Analyze a file of several
+minutes and confirm that REAPER stays responsive meanwhile.
+
 Optional developer read-only E2E:
 
 ```powershell
