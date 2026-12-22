@@ -43,6 +43,11 @@ an instrument, add a chord and a sustain pedal, and confirm bar positions and so
 the MIDI editor. Edit a note by hand and confirm that a deletion based on the earlier
 list is refused. Check that one Undo reverts a whole batch.
 
+Instrument acceptance: with a sampler and an instrument loaded, save a REAPER preset, an
+FX chain and a track template. Load each one from the client and confirm that the
+instrument sounds. Confirm that inserting a template keeps the open project, and record
+whether slow instruments cause BRIDGE_TIMEOUT.
+
 Save As acceptance: save a copy under a new name in an existing folder, confirm
 the REAPER title bar shows the new file and the original is unchanged. Repeat
 with the same destination from another project and confirm it is refused without

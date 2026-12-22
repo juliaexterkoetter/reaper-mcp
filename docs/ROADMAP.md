@@ -20,7 +20,7 @@ gate is met; native compilation and fixture tests alone are insufficient.
 
 ## Planned
 
-- FX-chain/track-template application, plugin/render presets, master/input/take FX
+- Render presets, master/input/take FX
   and nested FX containers.
 - FX envelope point writes with generic parameter-unit handling, other envelope types and automation-item pools.
 - MIDI recording, quantizing and notation (score) events.

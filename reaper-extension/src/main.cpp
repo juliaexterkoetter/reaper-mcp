@@ -8,6 +8,7 @@
 #include "midi.hpp"
 #include "transport.hpp"
 #include "fx.hpp"
+#include "presets.hpp"
 #include "markers.hpp"
 #include "automation.hpp"
 #include "render.hpp"
@@ -41,6 +42,7 @@ extern "C" REAPER_PLUGIN_DLL_EXPORT int REAPER_PLUGIN_ENTRYPOINT(
         rmcp::add_midi_operations();
         rmcp::add_transport_operations();
         rmcp::add_fx_operations();
+        rmcp::add_preset_operations();
         rmcp::add_marker_operations();
         rmcp::add_automation_operations();
         rmcp::add_render_operations();

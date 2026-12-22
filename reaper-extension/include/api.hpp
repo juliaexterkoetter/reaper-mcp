@@ -96,6 +96,12 @@
 #define REAPERAPI_WANT_SetOnlyTrackSelected
 #define REAPERAPI_WANT_PreventUIRefresh
 #define REAPERAPI_WANT_GetAudioDeviceInfo
+#define REAPERAPI_WANT_TrackFX_GetPreset
+#define REAPERAPI_WANT_TrackFX_SetPreset
+#define REAPERAPI_WANT_TrackFX_GetPresetIndex
+#define REAPERAPI_WANT_TrackFX_SetPresetByIndex
+#define REAPERAPI_WANT_TrackFX_GetUserPresetFilename
+#define REAPERAPI_WANT_Main_openProject
 #define REAPERAPI_WANT_MIDI_GetHash
 #define REAPERAPI_WANT_MIDI_CountEvts
 #define REAPERAPI_WANT_MIDI_GetNote

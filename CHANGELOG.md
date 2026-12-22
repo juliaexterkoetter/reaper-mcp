@@ -26,6 +26,8 @@
 - Add MIDI items, notes and control changes in quarter-note positions, with version
   checks before update or deletion, and `reaper_get_musical_position`.
   Fixture-tested; real-host acceptance is outstanding.
+- Add FX presets, FX-chain and track-template loading, so saved samplers can be used
+  with their instruments. Fixture-tested; real-host acceptance is outstanding.
 - Document limited local real-host validation without changing alpha status or
   claiming general plugin, audio-quality or clean-machine installer acceptance.
 

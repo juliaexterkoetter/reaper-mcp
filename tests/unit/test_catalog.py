@@ -36,12 +36,14 @@ EXAMPLE = {
     "notes": [{"pitch": 60, "start_quarter": 0.0, "length_quarters": 1.0}],
     "events": [{"controller": 64, "value": 127, "position_quarter": 0.0}],
     "note_index": 0,
+    "chain": "Keys/Piano.RfxChain",
+    "template": "Kontakt.RTrackTemplate",
     "indices": [0],
     "expected_midi_version": "abc",
 }
 
 # Optional fields of which the tool requires one.
-ONE_OF = {("midi.position", "position_seconds")}
+ONE_OF = {("midi.position", "position_seconds"), ("fx.set_preset", "name")}
 
 
 class Recorder:
