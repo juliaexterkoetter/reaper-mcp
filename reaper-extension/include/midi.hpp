@@ -26,6 +26,11 @@ inline std::string pitch_name(int pitch) {
     static const char* names[]={"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};
     return names[pitch%12]+std::to_string(pitch/12-1);
 }
+// MIDI functions alone do not tell REAPER that the item changed. Without the mark no
+// undo point is stored, and Undo would revert whatever came before this edit.
+inline void commit_midi(const json& p,MediaItem_Take* take) {
+    MIDI_Sort(take);auto* it=item(p);MarkTrackItemsDirty(GetMediaItemTrack(it),it);
+}
 inline json midi_result(MediaItem_Take* take) {
     const auto n=midi_counts(take);
     return {{"note_count",n.notes},{"cc_count",n.cc},{"midi_version",midi_version(take)}};
@@ -94,7 +99,7 @@ inline json add_midi_notes(const json& p) {
     const int before=midi_counts(take).notes;const bool no_sort=true;bool ok=true;
     for(const auto& n:valid)ok=MIDI_InsertNote(take,false,false,MIDI_GetPPQPosFromProjQN(take,n.start),
         MIDI_GetPPQPosFromProjQN(take,n.end),n.channel-1,n.pitch,n.velocity,&no_sort) && ok;
-    MIDI_Sort(take);
+    commit_midi(p,take);
     auto result=midi_result(take);const int added=result.at("note_count").get<int>()-before;
     if(!ok || added!=static_cast<int>(valid.size()))throw Error("EDIT_FAILED","REAPER did not add every note; inspect or Undo");
     result["added"]=added;return result;
@@ -117,7 +122,7 @@ inline json update_midi_note(const json& p) {
     const bool no_sort=true;
     const bool ok=MIDI_SetNote(take,index,nullptr,nullptr,moved?&from:nullptr,moved?&to:nullptr,nullptr,
         pitch<0?nullptr:&pitch,velocity<0?nullptr:&velocity,&no_sort);
-    MIDI_Sort(take);
+    commit_midi(p,take);
     if(!ok)throw Error("EDIT_FAILED","REAPER did not change the note; inspect or Undo");
     auto result=midi_result(take);result["reread_required"]=true;return result;
 }
@@ -130,7 +135,7 @@ inline json delete_midi_events(const json& p,bool notes) {
     for(auto it=indices.rbegin();it!=indices.rend();++it)
         if(!(notes?MIDI_DeleteNote(take,*it):MIDI_DeleteCC(take,*it)))
             throw Error("EDIT_FAILED","REAPER did not delete every event; inspect or Undo");
-    MIDI_Sort(take);
+    commit_midi(p,take);
     auto result=midi_result(take);result["deleted"]=indices.size();result["reread_required"]=true;return result;
 }
 inline json list_midi_cc(const json& p) {
@@ -160,7 +165,7 @@ inline json add_midi_cc(const json& p) {
     }
     const int before=midi_counts(take).cc;bool ok=true;
     for(const auto& e:valid)ok=MIDI_InsertCC(take,false,false,MIDI_GetPPQPosFromProjQN(take,e.at),0xB0,e.channel-1,e.controller,e.value) && ok;
-    MIDI_Sort(take);
+    commit_midi(p,take);
     auto result=midi_result(take);const int added=result.at("cc_count").get<int>()-before;
     if(!ok || added!=static_cast<int>(valid.size()))throw Error("EDIT_FAILED","REAPER did not add every event; inspect or Undo");
     result["added"]=added;return result;

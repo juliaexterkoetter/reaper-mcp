@@ -10,7 +10,7 @@ struct FakeNote{double from,to;int channel,pitch,velocity;};
 struct FakeCC{double at;int message,channel,data1,data2;};
 struct FakeItem{std::string guid;double start,length;bool midi=true,locked=false;std::string name;std::vector<FakeNote> notes;std::vector<FakeCC> cc;};
 std::vector<std::unique_ptr<FakeItem>> media;
-int sorts=0,undo_blocks=0,refuse_after=-1;
+int dirty=0,sorts=0,undo_blocks=0,refuse_after=-1;
 FakeItem* fake(MediaItem* p){return reinterpret_cast<FakeItem*>(p);}
 FakeItem* fake(MediaItem_Take* p){return reinterpret_cast<FakeItem*>(p);}
 void require(bool condition,const std::string& message){if(!condition)throw std::runtime_error(message);}
@@ -60,6 +60,7 @@ int main(){
     MIDI_GetCC=[](MediaItem_Take* p,int i,bool* s,bool* m,double* at,int* message,int* channel,int* a,int* b){
         const auto& c=fake(p)->cc.at(i);*s=*m=false;*at=c.at;*message=c.message;*channel=c.channel;*a=c.data1;*b=c.data2;return true;};
     MIDI_DeleteCC=[](MediaItem_Take* p,int i){auto& c=fake(p)->cc;c.erase(c.begin()+i);return true;};
+    MarkTrackItemsDirty=[](MediaTrack* t,MediaItem* it){require(t && it,"nothing marked");++dirty;};
     MIDI_Sort=[](MediaItem_Take* p){++sorts;auto& n=fake(p)->notes;std::stable_sort(n.begin(),n.end(),[](const FakeNote& a,const FakeNote& b){return a.from<b.from;});};
     Undo_BeginBlock2=[](ReaProject*){++undo_blocks;};Undo_EndBlock2=[](ReaProject*,const char*,int){};UpdateArrange=[](){};
     refresh_projects();add_midi_operations();
@@ -127,7 +128,7 @@ int main(){
         require(code("notes",{{"item","{AUDIO}"}})=="NOT_MIDI","audio item accepted");
         it.locked=true;require(code("add_notes",{{"notes",json::array({note(4,1,60)})}})=="ITEM_LOCKED","locked item edited");it.locked=false;
         require(code("add_notes",{{"notes",json::array({note(4,1,60)})}},"read-only")=="PERMISSION_DENIED","policy bypass");
-        require(undo_blocks>0,"no undo block");
+        require(undo_blocks>0 && dirty>0 && dirty==sorts,"an edit was not marked for Undo");
         std::cout<<"MIDI editing checks passed\n";return 0;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }

@@ -69,8 +69,9 @@ def windows(pid: int) -> list[str]:
 
             def child(item: int, _: int) -> bool:
                 if value := text(item):
-                    children.append(value)
-                return len(children) < 25
+                    number = user32.GetDlgCtrlID(ctypes.c_void_p(item))
+                    children.append(f"{number}={value[:60]}")
+                return len(children) < 40
 
             user32.EnumChildWindows(ctypes.c_void_p(handle), callback_type(child), None)
             found.append(f"{text(handle)!r}: {children}")

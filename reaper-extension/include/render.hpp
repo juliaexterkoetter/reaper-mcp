@@ -121,7 +121,9 @@ inline void run_pending_render() {
     if(pending_render.is_null())return;
     auto args=pending_render;pending_render=nullptr;
     try {
-        auto* proj=project(args);validate_render(proj);RestoreRender restore(proj);
+        auto* proj=project(args);
+        // REAPER reports RENDER_TARGETS only for the visible project.
+        VisibleProject visible(proj);validate_render(proj);RestoreRender restore(proj);
         auto root=std::filesystem::u8path(render_job.at("output_directory").get<std::string>());
         set_project_string(proj,"RENDER_FILE",root.u8string());
         set_project_string(proj,"RENDER_PATTERN","render");
@@ -136,7 +138,7 @@ inline void run_pending_render() {
         if(target.parent_path()!=root || std::filesystem::exists(target))throw Error("UNSAFE_RENDER_TARGET","Render target is outside the reserved directory or already exists");
         render_progress={GetTickCount64(),has_extension(target,".wav")?expected_render_bytes(proj):0,cancellable_dialogs(),false};
         render_job["state"]="running";render_job["target"]=target.u8string();
-        {VisibleProject visible(proj);RenderPump pump;Main_OnCommandEx(41824,0,proj);}
+        {RenderPump pump;Main_OnCommandEx(41824,0,proj);}
         render_job["elapsed_seconds"]=static_cast<double>(GetTickCount64()-render_progress.started)/1000;
         if(render_progress.cancel_requested){
             std::error_code ec;auto bytes=std::filesystem::file_size(target,ec);

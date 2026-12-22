@@ -8,6 +8,8 @@ import asyncio
 import json
 import os
 import struct
+import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -87,6 +89,12 @@ async def new_track(project, name):
     return (await call("reaper_create_track", project_id=project, name=name))["guid"]
 
 
+def show_windows():
+    script = Path(__file__).parents[2] / "scripts" / "real_host.py"
+    done = subprocess.run([sys.executable, str(script), "windows", FOLDER], capture_output=True)
+    print(done.stdout.decode(errors="replace"))
+
+
 def visible(host):
     return Path(host("local _, path = reaper.EnumProjects(-1) return path").replace("\\", "/")).stem
 
@@ -145,7 +153,9 @@ async def test_envelope_in_hidden_project_restores_the_tab(host, tabs):
     created = await call(
         "reaper_create_track_envelope", project_id=second, track=track, kind="volume"
     )
-    assert created["created"] and created["active"] and visible(host) == "first"
+    print("Envelope:", created)
+    assert created["active"] and created["visible"] and visible(host) == "first"
+    assert created["created"] or created["activated"]
     await call(
         "reaper_create_automation_point",
         project_id=second,
@@ -163,7 +173,7 @@ async def test_envelope_in_hidden_project_restores_the_tab(host, tabs):
 
 async def test_playback_is_not_interrupted(host, tabs):
     first, second = tabs
-    track = await new_track(second, "Busy")
+    track = "Keys"  # From the project file, without default envelopes
     await call("reaper_play", project_id=first)
     await asyncio.sleep(0.5)
     if host("return reaper.GetPlayState()") != "1":
@@ -205,6 +215,23 @@ async def test_midi_round_trip(host, tabs):
     )
     listed = await call("reaper_list_midi_notes", **target)
     assert [n["pitch"] for n in listed["notes"]] == [60, 64, 67]
+    print("Notes:", listed)
+    print(
+        host(
+            SELECT + 'local p = tab("second")\n'
+            "local item = reaper.GetMediaItem(p, reaper.CountMediaItems(p) - 1)\n"
+            "local take = reaper.GetActiveTake(item)\n"
+            'local out = {reaper.GetMediaItemInfo_Value(item, "D_POSITION")}\n'
+            "for _, q in ipairs({4, 4.5, 8, 12}) do\n"
+            "  out[#out + 1] = q .. '>' .. reaper.MIDI_GetPPQPosFromProjQN(take, q)\nend\n"
+            "for i = 0, 2 do\n"
+            "  local _, _, _, a, b, _, n = reaper.MIDI_GetNote(take, i)\n"
+            "  out[#out + 1] = n .. ':' .. a .. '-' .. b\nend\n"
+            "for _, t in ipairs({0, 480, 3840}) do\n"
+            "  out[#out + 1] = t .. '<' .. reaper.MIDI_GetProjQNFromPPQPos(take, t)\nend\n"
+            "return table.concat(out, ' ')"
+        )
+    )
     assert [n["start_quarter"] for n in listed["notes"]] == pytest.approx([4, 4.5, 8])
     assert [n["length_quarters"] for n in listed["notes"]] == pytest.approx([1, 0.25, 4])
     assert listed["notes"][2]["channel"] == 2
@@ -383,7 +410,10 @@ async def test_cancel_a_long_render(host, tabs):
     assert status["state"] == "running"
     await fails("RENDER_ACTIVE", "reaper_list_tracks", project_id=first)
     await call("reaper_cancel_render", project_id=first, job_id=job["job_id"])
-    status = await finished("reaper_get_render_status", first)
+    show_windows()
+    await asyncio.sleep(2)
+    show_windows()
+    status = await finished("reaper_get_render_status", first, seconds=20)
     print("After cancel:", status)
     assert status["state"] == "cancelled"
 

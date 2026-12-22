@@ -102,6 +102,7 @@
 #define REAPERAPI_WANT_TrackFX_SetPresetByIndex
 #define REAPERAPI_WANT_TrackFX_GetUserPresetFilename
 #define REAPERAPI_WANT_Main_openProject
+#define REAPERAPI_WANT_MarkTrackItemsDirty
 #define REAPERAPI_WANT_MIDI_GetHash
 #define REAPERAPI_WANT_MIDI_CountEvts
 #define REAPERAPI_WANT_MIDI_GetNote

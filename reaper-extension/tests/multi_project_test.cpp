@@ -61,7 +61,9 @@ int main(){
         if(id!=41824){for(auto& t:fake(p)->tracks)if(t->selected)t->envelope=true;return;}
         std::ofstream(std::filesystem::u8path(strings["RENDER_FILE"])/"render.wav")<<"fake test output";};
     GetSetProjectInfo=[](ReaProject*,const char*,double,bool){return 0.0;};
-    GetSetProjectInfo_String=[](ReaProject*,const char* key,char* value,bool set){
+    GetSetProjectInfo_String=[](ReaProject* p,const char* key,char* value,bool set){
+        // Observed in REAPER 7.84: a hidden project does not report its targets.
+        if(std::string(key)=="RENDER_TARGETS" && fake(p)!=&tabs[visible])return false;
         if(set)strings[key]=value;
         else if(std::string(key)=="RENDER_TARGETS")std::strcpy(value,(std::filesystem::u8path(strings["RENDER_FILE"])/"render.wav").u8string().c_str());
         else std::strcpy(value,strings[key].c_str());return true;};
